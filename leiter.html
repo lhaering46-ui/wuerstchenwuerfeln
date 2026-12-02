@@ -2,10 +2,10 @@
 <html lang="de">
 <head>
 <meta charset="utf-8">
-<script src="aktuell.js?v=20261202142557"></script>
+<script src="aktuell.js?v=20261202143428"></script>
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>Würstchenwürfeln – Spielleiter</title>
-<link rel="stylesheet" href="stil.css?v=20261202142557">
+<link rel="stylesheet" href="stil.css?v=20261202143428">
 <style>
   * { box-sizing: border-box; }
   body { font-family: Klar, sans-serif; font-weight: 500; margin: 0; padding: 12px; background: var(--papier); color: var(--tinte); font-size: 18px; }
@@ -33,19 +33,8 @@
   .pip { fill: var(--tinte); }
   .gewaehlt .wk { fill: var(--rot); stroke: var(--rot); }
   .gewaehlt .pip { fill: var(--kreide); }
-  /* Tastatur wie bei Samsung: grauer Streifen am unteren Bildschirmrand, weiße Tasten, Vorschläge darüber */
-  #tastatur { position: fixed; left: 0; right: 0; bottom: 0; z-index: 10; background: #d5d8dd; padding: 8px 5px calc(8px + env(safe-area-inset-bottom)); box-shadow: 0 -2px 8px rgba(0,0,0,.18); }
-  .vorschlaege { display: flex; gap: 6px; }
-  body[data-seite="3"] .vorschlaege { min-height: 50px; margin-bottom: 8px; } /* feste Höhe, damit die Tasten nicht springen */
+  .vorschlaege { display: flex; gap: 6px; margin-top: 8px; }
   .vorschlaege button { flex: 1; height: 50px; padding: 0 4px; font-size: 22px; overflow: hidden; text-overflow: ellipsis; background: var(--gelb); color: var(--tinte); border-bottom-color: #c9b04a; }
-  .tastenreihe { display: flex; justify-content: center; gap: 5px; margin-bottom: 7px; }
-  .tastenreihe:last-child { margin-bottom: 0; }
-  .tastenreihe button { flex: 0 0 calc((100% - 45px) / 10); height: 54px; padding: 0; font-family: Roboto, system-ui, sans-serif; font-weight: 400; font-size: 24px; background: #fff; color: #1c1c1c; border: 0; border-radius: 8px; box-shadow: 0 1px 0 #9da2a9; }
-  .tastenreihe .breit15 { flex: 0 0 calc((100% - 45px) * .15 + 2.5px); }
-  .tastenreihe button.breit15 { background: #c2c6cd; }
-  .tastenreihe .breit7 { flex-basis: calc((100% - 45px) * .7 + 30px); font-size: 18px; }
-  .tastenreihe .breit3 { flex-basis: calc((100% - 45px) * .3 + 10px); }
-  .tastenreihe .ok { background: var(--holz-dunkel); color: #fff; font-weight: 700; font-size: 20px; box-shadow: none; }
   .warnung { color: var(--rot); font-weight: 700; margin-top: 4px; }
   .fehler { background: var(--rot); color: #fff; font-weight: 700; padding: 10px; border-radius: 6px; margin-bottom: 12px; }
   .chips { display: flex; flex-wrap: wrap; gap: 6px; margin: 10px 0; min-height: 10px; }
@@ -87,7 +76,6 @@
 <div class="zeile" style="align-items:center;gap:6px;margin-bottom:16px">
   <h1 aria-label="Spielleiter" style="flex:0 0 auto"><svg class="ic" viewBox="0 0 100 100"><use href="#s-wuerfel"/></svg></h1>
   <div id="seiten"><button data-s="1">1</button><button data-s="2">2</button><button data-s="3">3</button><button data-s="4">4</button><button data-s="5">5</button></div>
-  <button id="vollbild" class="zweit" style="flex:1 1 auto;padding-left:8px;padding-right:8px;font-size:16px" onclick="vollbild(true)">Vollbild</button>
 </div>
 <div id="fehler" class="fehler" hidden></div>
 <div id="wartet" class="warnung" hidden></div>
@@ -105,7 +93,8 @@
 <section id="eintragen" data-seite="3" hidden>
   <h2 id="rundenTitel"></h2>
   <label for="name">Name</label>
-  <input id="name" inputmode="none" autocomplete="off">
+  <input id="name" autocomplete="off" autocapitalize="words" autocorrect="off" spellcheck="false" enterkeyhint="next">
+  <div id="vorschlaege" class="vorschlaege"></div>
   <div id="schonDran" class="warnung" hidden>Hat in dieser Runde schon gewürfelt!</div>
 </section>
 
@@ -169,25 +158,19 @@
   <div id="listeFehler" class="fehler" hidden></div>
   <label for="nameNeu">Name dazu</label>
   <div class="zeile" id="nameNeuZeile">
-    <input id="nameNeu" inputmode="none" autocomplete="off">
+    <input id="nameNeu" autocomplete="off" autocapitalize="words" autocorrect="off" spellcheck="false" enterkeyhint="done">
     <button id="dazu" style="flex:0 0 auto">Dazu</button>
   </div>
   <p><button id="vergessen" class="zweit" style="width:100%">Reihenfolge der letzten Runde vergessen</button></p>
   <ul id="liste"></ul>
 </details>
 
-<!-- Die eine Tastatur: fest am unteren Rand, auf Seite 2 (Namensliste) und 3 (Name) -->
-<div id="tastatur" data-seite="2 3" hidden>
-  <div id="vorschlaege" class="vorschlaege"></div>
-  <div id="tasten" class="tasten"></div>
-</div>
-
-<script src="geraet.js?v=20261202142557"></script>
-<script src="peerjs.min.js?v=20261202142557"></script>
-<script src="verbindung.js?v=20261202142557"></script>
-<script src="logik.js?v=20261202142557"></script>
-<script src="wuerfel.js?v=20261202142557"></script>
-<script src="namen.js?v=20261202142557"></script>
+<script src="geraet.js?v=20261202143428"></script>
+<script src="peerjs.min.js?v=20261202143428"></script>
+<script src="verbindung.js?v=20261202143428"></script>
+<script src="logik.js?v=20261202143428"></script>
+<script src="wuerfel.js?v=20261202143428"></script>
+<script src="namen.js?v=20261202143428"></script>
 <script>
 const $ = (id) => document.getElementById(id);
 const WEITERES = new URLSearchParams(location.search).has('weiteres');
@@ -372,24 +355,13 @@ function zumWuerfeln() {
   zeigeSeite(4);
 }
 
-// ---------- Eigene Namens-Tastatur (die Android-Tastatur geht nie auf) ----------
-// Die Tastatur gibt es nur einmal, fest am unteren Rand. `feld` ist das Feld, in das sie gerade schreibt (Name der Person oder Namensliste).
-let feld = $('name');
-const tastaturZu = () => { $('tastatur').hidden = true; };
-function tastaturAuf(f = $('name')) {
-  feld = f;
-  $('tastatur').hidden = false;
-  zeigeVorschlaege();
-}
-// Damit die Tastatur nichts verdeckt, bekommt die Seite unten so viel Platz wie sie hoch ist.
-new ResizeObserver(() => { document.body.style.paddingBottom = $('tastatur').hidden ? '' : $('tastatur').offsetHeight + 12 + 'px'; }).observe($('tastatur'));
+// ---------- Namen mit der Handy-Tastatur ----------
 function setzeName(text) {
-  feld.value = text;
-  if (feld === $('name')) pruefeName();
+  $('name').value = text;
+  pruefeName();
   zeigeVorschlaege();
 }
 function zeigeVorschlaege() {
-  if (feld !== $('name')) return $('vorschlaege').replaceChildren(); // in der Namensliste gibt es keine Vorschläge
   if (!daten?.runde) return;
   const v = vorschlaege($('name').value, daten.namen, daten.runde.personen.map((p) => p.name), daten.letzteReihenfolge);
   $('vorschlaege').replaceChildren(...v.map((n) => Object.assign(document.createElement('button'), {
@@ -397,30 +369,10 @@ function zeigeVorschlaege() {
     onclick: () => { setzeName(n); zumWuerfeln(); },
   })));
 }
-// Groß am Anfang und nach Leerzeichen oder Bindestrich, sonst klein.
-function taste(z) {
-  const t = feld.value;
-  const gross = !t || /[ -]$/.test(t);
-  setzeName(t + (gross ? z.toUpperCase() : z.toLowerCase()));
-}
-function neueTaste(text, klasse, onclick) {
-  return Object.assign(document.createElement('button'), { textContent: text, className: klasse, onclick });
-}
-const buchstaben = (zeile) => [...zeile].map((z) => neueTaste(z, '', () => taste(z)));
-const tastenreihe = (tasten) => { const d = document.createElement('div'); d.className = 'tastenreihe'; d.append(...tasten); return d; };
-$('tasten').replaceChildren(
-  tastenreihe(buchstaben('QWERTZUIOP')),
-  tastenreihe(buchstaben('ASDFGHJKL')),
-  // Links Platz, rechts ⌫, jeweils 1,5 Tasten breit: so steht das V genau in der Mitte (wie bei Samsung)
-  tastenreihe([Object.assign(document.createElement('div'), { className: 'breit15' }), ...buchstaben('YXCVBNM'), neueTaste('⌫', 'breit15', () => setzeName(feld.value.slice(0, -1)))]),
-  tastenreihe([
-    neueTaste('Leertaste', 'breit7', () => { if (/[^ -]$/.test(feld.value)) taste(' '); }),
-    neueTaste('OK', 'breit3 ok', () => (feld === $('name') ? zumWuerfeln() : tastaturZu())), // Namensliste: nur zuklappen
-  ]),
-);
-$('name').onclick = () => tastaturAuf($('name'));
-$('nameNeu').onclick = () => tastaturAuf($('nameNeu'));
-$('name').oninput = () => { pruefeName(); zeigeVorschlaege(); }; // nur für eine angeschlossene Tastatur
+$('name').oninput = () => { pruefeName(); zeigeVorschlaege(); };
+// Enter auf der Handy-Tastatur ersetzt den alten OK-Knopf
+$('name').onkeydown = (e) => { if (e.key === 'Enter') zumWuerfeln(); };
+$('nameNeu').onkeydown = (e) => { if (e.key === 'Enter') $('dazu').click(); };
 $('fertig').onclick = async () => {
   if (wurf.teilVoll) weiterGehen(); // Fertig in der Pause: den vollen Teil nicht verlieren
   if (wurf.angefangen) return zeigeFehler('Wurf ist noch nicht fertig');
@@ -450,7 +402,7 @@ async function listenAktion(name, body) {
   return ok;
 }
 $('dazu').onclick = async () => { if (await listenAktion('nameDazu', { name: $('nameNeu').value })) $('nameNeu').value = ''; };
-$('vergessen').onclick = () => confirm('Die Reihenfolge der letzten Runde vergessen? Es kommen dann keine Namen nach der Reihe mehr vor.') && listenAktion('reihenfolgeVergessen');
+$('vergessen').onclick = () => listenAktion('reihenfolgeVergessen');
 
 // ---------- Runde ----------
 const neueRunde = (art) => aktion('neueRunde', { art, teilnehmer: zahl('nTeilnehmer'), gewinner: zahl('nGewinner') }); // zeige() springt auf Seite 3
@@ -458,7 +410,7 @@ $('neuHoch').onclick = () => neueRunde('hoch');
 $('neuTief').onclick = () => neueRunde('tief');
 $('speichern').onclick = () => aktion('einstellungen', { teilnehmer: zahl('eTeilnehmer'), gewinner: zahl('eGewinner') });
 $('beenden').onclick = () => confirm('Runde wirklich beenden? Danach kann niemand mehr eingetragen werden.') && aktion('beenden');
-$('neuerAbend').onclick = () => confirm('Neuer Spielabend? Alle Runden und Ergebnisse auf dem Laptop werden gelöscht.') && aktion('neuerAbend');
+$('neuerAbend').onclick = () => aktion('neuerAbend');
 
 // ---------- Anzeige ----------
 let lief = null; // lief zuletzt eine Runde? (null: noch nie angezeigt)
@@ -466,11 +418,12 @@ let lief = null; // lief zuletzt eine Runde? (null: noch nie angezeigt)
 function zeigeSeite(n) {
   document.body.dataset.seite = n;
   document.querySelectorAll('#seiten button').forEach((b) => b.classList.toggle('aktiv', Number(b.dataset.s) === n));
-  // Seite 3: Tastatur immer offen (nur bei laufender Runde). Seite 2: zu, bis man ins Listenfeld tippt.
-  if (n === 3 && daten?.runde && !daten.runde.beendet) tastaturAuf(); else tastaturZu();
   scrollTo(0, 0);
+  // Handy-Tastatur gleich offen. Android öffnet sie nur, wenn ein Tipp den Wechsel ausgelöst hat, sonst steht nur der Cursor im Feld.
+  if (n === 3) $('name').focus(); else if (n === 2) $('nameNeu').focus(); else document.activeElement?.blur();
 }
 document.querySelectorAll('#seiten button').forEach((b) => { b.onclick = () => zeigeSeite(Number(b.dataset.s)); });
+document.addEventListener('click', () => vollbild(true), true); // immer Vollbild: jeder Tipp schaltet es wieder ein
 function zeige() {
   $('keineRunde').textContent = !daten ? 'Warte auf den Fernseher …' : WEITERES ? 'Keine Runde. Das erste Handy startet sie.' : 'Keine Runde. Neue Runde auf Seite 1.';
   if (!daten) { $('keineRunde').hidden = false; return; }
@@ -518,7 +471,7 @@ function zeige() {
       const weg = document.createElement('button');
       weg.className = 'zweit';
       weg.textContent = 'Löschen';
-      weg.onclick = () => confirm(`Eintrag von ${p.name} löschen?`) && aktion('loeschen', { id: p.id });
+      weg.onclick = () => aktion('loeschen', { id: p.id });
       li.append(text, weg);
       return li;
     }));

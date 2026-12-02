@@ -7,16 +7,11 @@ wachBleiben();
 // Die Sperre geht beim Verlassen der Seite verloren, darum neu holen.
 document.addEventListener('visibilitychange', () => document.visibilityState === 'visible' && wachBleiben());
 
-// hochkant = Handy: schaltet ein und aus. Der Laptop (false) schaltet nur ein, sonst würde jeder Klick auf die Tafel das Vollbild beenden.
+// Immer Vollbild. Der Browser erlaubt es nur nach einem Tipp, darum ruft jede Seite das bei jedem Tipp auf. hochkant = Handy.
 async function vollbild(hochkant) {
+  if (document.fullscreenElement) return;
   try {
-    if (hochkant && document.fullscreenElement) return await document.exitFullscreen();
     await document.documentElement.requestFullscreen();
     if (hochkant) await screen.orientation.lock('portrait'); // geht nur im Vollbild, Android Chrome
   } catch {}
 }
-// Beschriftung des Handy-Knopfs, auch wenn man das Vollbild mit der Zurück-Taste verlässt. Am Laptop gibt es den Knopf nicht.
-document.addEventListener('fullscreenchange', () => {
-  const k = document.getElementById('vollbild');
-  if (k) k.textContent = document.fullscreenElement ? 'Vollbild aus' : 'Vollbild';
-});
