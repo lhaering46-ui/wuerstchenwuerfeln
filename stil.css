@@ -9,6 +9,10 @@
   --holz: #6a4526;
   --holz-dunkel: #4b3019;
   --tafel: #26332e;
+  /* Handy (hell): Papier und Tinte */
+  --papier: #efe6d0;
+  --papier-hell: #fbf7ea;
+  --tinte: #2b2118;
 }
 .kreide { font-family: Kreide, sans-serif; }
 .klar { font-family: Klar, sans-serif; font-weight: 700; }
