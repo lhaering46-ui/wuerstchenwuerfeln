@@ -21,6 +21,13 @@
   .reihe { display: flex; gap: 6px; margin-bottom: 6px; }
   .reihe button { flex: 1; padding: 14px 0; font-size: 24px; background: #ddd; color: #222; }
   .reihe button.gewaehlt { background: #b3261e; color: #fff; }
+  .vorschlaege { display: flex; gap: 6px; margin: 6px 0; }
+  .vorschlaege button { flex: 1; padding: 16px 4px; font-size: 20px; overflow: hidden; text-overflow: ellipsis; }
+  .tasten { display: grid; grid-template-columns: repeat(7, 1fr); gap: 5px; margin-bottom: 10px; }
+  .tasten button { padding: 12px 0; font-size: 22px; background: #ddd; color: #222; }
+  .tasten .breit4 { grid-column: span 4; }
+  .tasten .breit3 { grid-column: span 3; }
+  .tasten .ok { background: #8a4b2a; color: #fff; }
   .warnung { color: #b3261e; font-weight: bold; margin-top: 4px; }
   .fehler { background: #b3261e; color: #fff; padding: 10px; border-radius: 8px; margin-bottom: 12px; }
   .chips { display: flex; flex-wrap: wrap; gap: 6px; margin: 10px 0; min-height: 10px; }
@@ -58,9 +65,12 @@
   <h2 id="rundenTitel"></h2>
   <div class="info" id="rundenInfo"></div>
   <label for="name">Name</label>
-  <input id="name" list="namen" autocomplete="off" autocapitalize="words">
-  <datalist id="namen"></datalist>
+  <input id="name" inputmode="none" autocomplete="off">
   <div id="schonDran" class="warnung" hidden>Hat in dieser Runde schon gewürfelt!</div>
+  <div id="tastatur">
+    <div id="vorschlaege" class="vorschlaege"></div>
+    <div id="tasten" class="tasten"></div>
+  </div>
   <div class="zeile" style="align-items:center;margin-top:10px">
     <h2 id="wurfTitel" style="margin:0"></h2>
     <button id="zurueck" class="zweit" style="flex:0 0 auto">Zurück</button>
@@ -117,6 +127,7 @@
 <script src="logik.js"></script>
 <script src="spiel.js"></script>
 <script src="wuerfel.js"></script>
+<script src="namen.js"></script>
 <script>
 const $ = (id) => document.getElementById(id);
 const spiel = neuesSpiel(localStorage);
@@ -218,7 +229,39 @@ function pruefeName() {
   $('schonDran').hidden = !n || !daten?.runde?.personen.some((p) => p.name.toLowerCase() === n);
 }
 
-$('name').oninput = pruefeName;
+// ---------- Eigene Namens-Tastatur (die Android-Tastatur geht nie auf) ----------
+const tastaturZu = () => { $('tastatur').hidden = true; };
+const tastaturAuf = () => { $('tastatur').hidden = false; zeigeVorschlaege(); };
+function setzeName(text) {
+  $('name').value = text;
+  pruefeName();
+  zeigeVorschlaege();
+}
+function zeigeVorschlaege() {
+  if (!daten?.runde) return;
+  const v = vorschlaege($('name').value, daten.namen, daten.runde.personen.map((p) => p.name), daten.letzteReihenfolge);
+  $('vorschlaege').replaceChildren(...v.map((n) => Object.assign(document.createElement('button'), {
+    textContent: n,
+    onclick: () => { setzeName(n); tastaturZu(); },
+  })));
+}
+// Groß am Anfang und nach Leerzeichen oder Bindestrich, sonst klein. ß bleibt ß.
+function taste(z) {
+  const t = $('name').value;
+  const gross = !t || /[ -]$/.test(t);
+  setzeName(t + (z === 'ß' ? z : gross ? z.toUpperCase() : z.toLowerCase()));
+}
+function neueTaste(text, klasse, onclick) {
+  return Object.assign(document.createElement('button'), { textContent: text, className: klasse, onclick });
+}
+$('tasten').replaceChildren(
+  ...[...'ABCDEFGHIJKLMNOPQRSTUVWXYZÄÖÜß-'].map((z) => neueTaste(z, '', () => taste(z))),
+  neueTaste('⌫', 'breit4', () => setzeName($('name').value.slice(0, -1))),
+  neueTaste('Leertaste', 'breit4', () => { if (/[^ -]$/.test($('name').value)) taste(' '); }),
+  neueTaste('OK', 'breit3 ok', tastaturZu),
+);
+$('name').onclick = tastaturAuf;
+$('name').oninput = () => { pruefeName(); zeigeVorschlaege(); }; // nur für eine angeschlossene Tastatur
 $('fertig').onclick = () => {
   if (wurf.teilVoll) weiterGehen(); // Fertig in der Pause: den vollen Teil nicht verlieren
   if (wurf.angefangen) return zeigeFehler('Wurf ist noch nicht fertig');
@@ -228,15 +271,17 @@ $('fertig').onclick = () => {
   if (!$('schonDran').hidden && !confirm(name + ' hat schon gewürfelt. Trotzdem eintragen?')) return;
   if (aktion('person', { name, wuerfe })) {
     wuerfe = [];
-    $('name').value = '';
     zeigeWuerfe();
-    pruefeName();
-    $('name').focus();
+    setzeName('');
+    tastaturAuf(); // gleich bereit für die nächste Person
+    $('eintragen').scrollIntoView();
   }
 };
 
 // ---------- Runde ----------
-const neueRunde = (art) => aktion('neueRunde', { art, teilnehmer: zahl('nTeilnehmer'), gewinner: zahl('nGewinner') });
+const neueRunde = (art) => {
+  if (aktion('neueRunde', { art, teilnehmer: zahl('nTeilnehmer'), gewinner: zahl('nGewinner') })) tastaturAuf();
+};
 $('neuHoch').onclick = () => neueRunde('hoch');
 $('neuTief').onclick = () => neueRunde('tief');
 $('speichern').onclick = () => aktion('einstellungen', { teilnehmer: zahl('eTeilnehmer'), gewinner: zahl('eGewinner') });
@@ -258,8 +303,6 @@ function zeige() {
   $('defekt').textContent = daten.defekt;
   $('abend').hidden = laeuft || (!r && !daten.defekt); // nicht mitten in der Runde, nicht wenn es nichts zu löschen gibt
   $('ergebnis').hidden = !daten.rangliste;
-
-  $('namen').replaceChildren(...daten.namen.map((n) => Object.assign(document.createElement('option'), { value: n })));
 
   if (r) {
     // Werte der letzten Runde als Vorschlag für die nächste
@@ -286,6 +329,7 @@ function zeige() {
       return li;
     }));
     pruefeName();
+    zeigeVorschlaege();
   }
   if (daten.rangliste) {
     $('ergebnisTitel').textContent = `Ergebnis Runde ${r.nr} (${r.art === 'hoch' ? 'Hoch' : 'Tief'})`;

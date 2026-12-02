@@ -108,7 +108,8 @@ function neuesSpiel(speicher) {
     leiterSicht() {
       const r = aktuelleRunde();
       const namen = [...new Set(stand.runden.flatMap((x) => x.personen.map((p) => p.name)))].sort((a, b) => a.localeCompare(b, 'de'));
-      return { runde: r ?? null, namen, rangliste: r?.beendet ? rangliste(r) : null, defekt };
+      const letzteReihenfolge = (stand.runden[stand.runden.length - 2]?.personen ?? []).map((p) => p.name); // Vorrunde, für Namensvorschläge
+      return { runde: r ?? null, namen, letzteReihenfolge, rangliste: r?.beendet ? rangliste(r) : null, defekt };
     },
   };
 }

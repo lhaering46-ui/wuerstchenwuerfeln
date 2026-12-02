@@ -15,9 +15,16 @@ test('Fernseher-Sicht während der Runde: nur Namen und Balken, keine Summen', (
   s.aktion('person', { name: 'Anna', wuerfe: [51, 37] });
   const sicht = s.fernseherSicht();
   assert.deepStrictEqual(Object.keys(sicht).sort(), ['chancen', 'offen', 'runde', 'schnaps', 'wuerfe']);
-  assert.deepStrictEqual(Object.keys(sicht.runde).sort(), ['art', 'beendet', 'nr']);
+  assert.deepStrictEqual(Object.keys(sicht.runde).sort(), ['art', 'beendet', 'gewinner', 'nr']);
   assert.deepStrictEqual(Object.keys(sicht.chancen[0]).sort(), ['chance', 'name']);
   assert.strictEqual(sicht.wuerfe, 2);
+});
+
+test('Fernseher-Sicht: höchstens 25 Säulen', () => {
+  const s = neuesSpiel(speicher());
+  runde(s);
+  for (let i = 1; i <= 30; i++) s.aktion('person', { name: 'P' + i, wuerfe: [20 + (i % 30)] });
+  assert.strictEqual(s.fernseherSicht().chancen.length, 25);
 });
 
 test('Schnaps wird gezählt, ohne Namen', () => {
@@ -77,4 +84,16 @@ test('Speichern schlägt fehl: Stand wie vorher', () => {
   sp.setItem = () => { throw new DOMException('voll', 'QuotaExceededError'); };
   assert.throws(() => runde(s), /nicht möglich/);
   assert.strictEqual(s.leiterSicht().runde, null);
+});
+
+test('Leiter-Sicht: letzteReihenfolge ist die Vorrunde in ihrer Reihenfolge', () => {
+  const s = neuesSpiel(speicher());
+  runde(s);
+  assert.deepStrictEqual(s.leiterSicht().letzteReihenfolge, []); // erste Runde: keine Vorrunde
+  s.aktion('person', { name: 'Eva', wuerfe: [30] });
+  s.aktion('person', { name: 'Ben', wuerfe: [31] });
+  s.aktion('beenden');
+  runde(s, 'tief');
+  s.aktion('person', { name: 'Zoe', wuerfe: [32] });
+  assert.deepStrictEqual(s.leiterSicht().letzteReihenfolge, ['Eva', 'Ben']);
 });
