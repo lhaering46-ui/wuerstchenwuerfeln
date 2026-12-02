@@ -42,6 +42,14 @@
 </div>
 <div id="fehler" class="fehler" hidden></div>
 
+<section id="kopplung">
+  <h2>Fernseher: <span id="kStatus">nicht verbunden</span></h2>
+  <div class="zeile">
+    <input id="kCode" maxlength="4" autocapitalize="characters" autocomplete="off" placeholder="Code">
+    <button id="probe" class="zweit" disabled>Probe</button>
+  </div>
+</section>
+
 <!-- Laufende Runde: Eintragen -->
 <section id="eintragen" hidden>
   <h2 id="rundenTitel"></h2>
@@ -97,8 +105,20 @@
 </section>
 
 <script src="geraet.js"></script>
+<script src="peerjs.min.js"></script>
+<script src="verbindung.js"></script>
 <script>
 const $ = (id) => document.getElementById(id);
+const fernseher = koppelHandy({
+  beiStatus: (an) => { $('kStatus').textContent = an ? 'verbunden ✔' : 'getrennt, verbinde …'; $('probe').disabled = !an; },
+});
+$('kCode').oninput = () => {
+  const code = fernseher.verbinden($('kCode').value);
+  if (code) localStorage.setItem('koppelCode', code);
+  $('kStatus').textContent = code ? 'verbinde …' : 'nicht verbunden';
+};
+$('probe').onclick = () => fernseher.senden({ typ: 'probe', text: 'Hallo vom Handy! ' + new Date().toLocaleTimeString('de') });
+if (localStorage.getItem('koppelCode')) { $('kCode').value = localStorage.getItem('koppelCode'); $('kCode').oninput(); }
 const istSchnaps = (s) => s % 11 === 0;
 let daten = null;
 let wuerfe = []; // Würfe der Person, die gerade eingetragen wird
