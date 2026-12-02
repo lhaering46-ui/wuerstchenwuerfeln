@@ -2,10 +2,10 @@
 <html lang="de">
 <head>
 <meta charset="utf-8">
-<script src="aktuell.js?v=20261202133057"></script>
+<script src="aktuell.js?v=20261202134950"></script>
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>Würstchenwürfeln – Spielleiter</title>
-<link rel="stylesheet" href="stil.css?v=20261202133057">
+<link rel="stylesheet" href="stil.css?v=20261202134950">
 <style>
   * { box-sizing: border-box; }
   body { font-family: Klar, sans-serif; font-weight: 500; margin: 0; padding: 12px; background: var(--papier); color: var(--tinte); font-size: 18px; }
@@ -57,7 +57,15 @@
   table { width: 100%; border-collapse: collapse; font-size: 20px; }
   td { padding: 7px 4px; border-bottom: 1px solid #e6dbc0; }
   tr.gewinner td { font-weight: 700; background: #f9edb0; }
-  body[data-seite="1"] [data-seite="2"], body[data-seite="2"] [data-seite="1"] { display: none; }
+  /* Fünf Seiten: ein Bereich zeigt sich nur, wenn seine Seitennummer(n) (durch Leerzeichen getrennt) zur Seite im body passen */
+  body[data-seite="1"] [data-seite]:not([data-seite~="1"]), body[data-seite="2"] [data-seite]:not([data-seite~="2"]),
+  body[data-seite="3"] [data-seite]:not([data-seite~="3"]), body[data-seite="4"] [data-seite]:not([data-seite~="4"]),
+  body[data-seite="5"] [data-seite]:not([data-seite~="5"]) { display: none; }
+  #seiten { display: flex; gap: 4px; flex: 0 0 auto; }
+  #seiten button { width: 34px; padding: 13px 0 11px; font-size: 18px; background: #e3d4ae; color: var(--tinte); border-bottom-color: #b99a66; }
+  #seiten button.aktiv { background: var(--holz-dunkel); color: var(--kreide); border-bottom-color: #1f140b; }
+  .namensknopf { width: 100%; text-align: left; font-family: Kreide, sans-serif; font-weight: 400; font-size: 25px; margin-bottom: 8px; }
+  .namensknopf::after { content: " · ändern"; font-family: Klar, sans-serif; font-size: 15px; font-weight: 500; }
 </style>
 </head>
 <body>
@@ -69,14 +77,15 @@
   <symbol id="s-pokal" viewBox="0 0 120 120"><g fill="none" stroke="currentColor" stroke-width="7" stroke-linecap="round" stroke-linejoin="round"><path d="M32 12 L90 11 Q88 58 61 68 Q34 58 32 12 Z"/><path d="M32 22 Q8 22 12 40 Q17 54 38 55"/><path d="M90 21 Q114 21 109 39 Q104 53 83 54"/><path d="M61 68 L60 96"/><path d="M38 108 L84 107"/><path d="M44 97 L78 96"/></g></symbol>
   <symbol id="s-schnaps" viewBox="0 0 120 150"><g fill="none" stroke="currentColor" stroke-width="9" stroke-linecap="round" stroke-linejoin="round"><path d="M22 14 L98 12 L88 118 Q87 130 60 131 Q34 130 33 118 Z"/><path d="M27 50 Q60 44 94 49"/></g></symbol>
 </svg>
-<div class="zeile" style="align-items:center;margin-bottom:16px">
-  <h1><svg class="ic" viewBox="0 0 100 100"><use href="#s-wuerfel"/></svg>Spielleiter</h1>
-  <button id="seite" class="zweit" style="flex:0 0 auto">Seite 2</button>
-  <button id="vollbild" class="zweit" style="flex:0 0 auto" onclick="vollbild(true)">Vollbild</button>
+<div class="zeile" style="align-items:center;gap:6px;margin-bottom:16px">
+  <h1 aria-label="Spielleiter" style="flex:0 0 auto"><svg class="ic" viewBox="0 0 100 100"><use href="#s-wuerfel"/></svg></h1>
+  <div id="seiten"><button data-s="1">1</button><button data-s="2">2</button><button data-s="3">3</button><button data-s="4">4</button><button data-s="5">5</button></div>
+  <button id="vollbild" class="zweit" style="flex:1 1 auto;padding-left:8px;padding-right:8px;font-size:16px" onclick="vollbild(true)">Vollbild</button>
 </div>
 <div id="fehler" class="fehler" hidden></div>
+<p id="keineRunde" class="info" data-seite="3 4 5" hidden>Keine Runde. Neue Runde auf Seite 1.</p>
 
-<details id="kopplung" data-seite="2" open>
+<details id="kopplung" data-seite="1" open>
   <summary>Fernseher: <span id="kStatus">nicht verbunden</span></summary>
   <div class="zeile">
     <input id="kCode" maxlength="4" autocapitalize="characters" autocomplete="off" placeholder="Code">
@@ -84,8 +93,8 @@
   </div>
 </details>
 
-<!-- Laufende Runde: Eintragen -->
-<section id="eintragen" data-seite="1" hidden>
+<!-- Laufende Runde, Seite 3: Name -->
+<section id="eintragen" data-seite="3" hidden>
   <h2 id="rundenTitel"></h2>
   <div class="info" id="rundenInfo"></div>
   <label for="name">Name</label>
@@ -95,6 +104,12 @@
     <div id="vorschlaege" class="vorschlaege"></div>
     <div id="tasten" class="tasten"></div>
   </div>
+</section>
+
+<!-- Laufende Runde, Seite 4: Würfel -->
+<section id="wuerfelSeite" data-seite="4" hidden>
+  <button id="personName" class="zweit namensknopf"></button>
+  <div id="schonDran2" class="warnung" hidden>Hat in dieser Runde schon gewürfelt!</div>
   <div class="zeile" style="align-items:center;margin-top:10px">
     <h2 id="wurfTitel" style="margin:0"></h2>
     <button id="zurueck" class="zweit" style="flex:0 0 auto">Zurück</button>
@@ -105,12 +120,12 @@
   <button id="fertig" style="width:100%">Fertig</button>
 </section>
 
-<section id="letzte" data-seite="2" hidden>
+<section id="letzte" data-seite="5" hidden>
   <h2>Schon dran in dieser Runde</h2>
   <ul id="personen"></ul>
 </section>
 
-<section id="einstellungen" data-seite="2" hidden>
+<section id="einstellungen" data-seite="1" hidden>
   <h2>Runde anpassen</h2>
   <div class="zeile">
     <div><label for="eTeilnehmer">Teilnehmer ca.</label><input id="eTeilnehmer" type="number" inputmode="numeric" min="1"></div>
@@ -121,15 +136,15 @@
 </section>
 
 <!-- Ergebnis der beendeten Runde -->
-<section id="ergebnis" data-seite="2" hidden>
+<section id="ergebnis" data-seite="1" hidden>
   <h2 id="ergebnisTitel"></h2>
   <table id="rangliste"></table>
 </section>
 
-<div id="defekt" class="fehler" hidden></div>
+<div id="defekt" class="fehler" data-seite="1" hidden></div>
 
 <!-- Neue Runde -->
-<section id="neu" data-seite="2" hidden>
+<section id="neu" data-seite="1" hidden>
   <h2>Neue Runde</h2>
   <div class="zeile">
     <div><label for="nTeilnehmer">Teilnehmer ca.</label><input id="nTeilnehmer" type="number" inputmode="numeric" min="1" value="45"></div>
@@ -141,7 +156,7 @@
   </p>
 </section>
 
-<section id="abend" data-seite="2" hidden>
+<section id="abend" data-seite="1" hidden>
   <button id="neuerAbend" class="gefahr" style="width:100%">Neuer Spielabend (alles löschen)</button>
 </section>
 
@@ -158,13 +173,13 @@
   <ul id="liste"></ul>
 </details>
 
-<script src="geraet.js?v=20261202133057"></script>
-<script src="peerjs.min.js?v=20261202133057"></script>
-<script src="verbindung.js?v=20261202133057"></script>
-<script src="logik.js?v=20261202133057"></script>
-<script src="spiel.js?v=20261202133057"></script>
-<script src="wuerfel.js?v=20261202133057"></script>
-<script src="namen.js?v=20261202133057"></script>
+<script src="geraet.js?v=20261202134950"></script>
+<script src="peerjs.min.js?v=20261202134950"></script>
+<script src="verbindung.js?v=20261202134950"></script>
+<script src="logik.js?v=20261202134950"></script>
+<script src="spiel.js?v=20261202134950"></script>
+<script src="wuerfel.js?v=20261202134950"></script>
+<script src="namen.js?v=20261202134950"></script>
 <script>
 const $ = (id) => document.getElementById(id);
 const spiel = neuesSpiel(localStorage);
@@ -283,7 +298,14 @@ function zeigeWuerfe() {
 }
 function pruefeName() {
   const n = $('name').value.trim().toLowerCase();
-  $('schonDran').hidden = !n || !daten?.runde?.personen.some((p) => p.name.toLowerCase() === n);
+  $('schonDran').hidden = $('schonDran2').hidden = !n || !daten?.runde?.personen.some((p) => p.name.toLowerCase() === n);
+  $('personName').textContent = $('name').value.trim() || 'Name fehlt';
+}
+// Seite 3 → 4: nur mit Namen. Sonst bleibt es auf Seite 3.
+function zumWuerfeln() {
+  if (!$('name').value.trim()) return zeigeFehler('Bitte einen Namen eintragen');
+  $('fehler').hidden = true;
+  zeigeSeite(4);
 }
 
 // ---------- Eigene Namens-Tastatur (die Android-Tastatur geht nie auf) ----------
@@ -307,7 +329,7 @@ function zeigeVorschlaege() {
   const v = vorschlaege($('name').value, daten.namen, daten.runde.personen.map((p) => p.name), daten.letzteReihenfolge);
   $('vorschlaege').replaceChildren(...v.map((n) => Object.assign(document.createElement('button'), {
     textContent: n,
-    onclick: () => { setzeName(n); tastaturZu(); },
+    onclick: () => { setzeName(n); zumWuerfeln(); },
   })));
 }
 // Groß am Anfang und nach Leerzeichen oder Bindestrich, sonst klein.
@@ -327,7 +349,7 @@ $('tasten').replaceChildren(
   tastenreihe([...buchstaben('YXCVBNM-'), neueTaste('⌫', 'breit2', () => setzeName(feld.value.slice(0, -1)))]),
   tastenreihe([
     neueTaste('Leertaste', 'breit7', () => { if (/[^ -]$/.test(feld.value)) taste(' '); }),
-    neueTaste('OK', 'breit3 ok', tastaturZu),
+    neueTaste('OK', 'breit3 ok', () => (feld === $('name') ? zumWuerfeln() : tastaturZu())), // Namensliste: nur zuklappen
   ]),
 );
 $('name').onclick = () => tastaturAuf($('name'));
@@ -337,17 +359,17 @@ $('fertig').onclick = () => {
   if (wurf.teilVoll) weiterGehen(); // Fertig in der Pause: den vollen Teil nicht verlieren
   if (wurf.angefangen) return zeigeFehler('Wurf ist noch nicht fertig');
   const name = $('name').value.trim();
-  if (!name) return zeigeFehler('Bitte einen Namen eintragen');
+  if (!name) { zeigeSeite(3); return zeigeFehler('Bitte einen Namen eintragen'); }
   if (!wuerfe.length) return zeigeFehler('Bitte mindestens einen Wurf eintragen');
   if (!$('schonDran').hidden && !confirm(name + ' hat schon gewürfelt. Trotzdem eintragen?')) return;
   if (aktion('person', { name, wuerfe })) {
     wuerfe = [];
     zeigeWuerfe();
     setzeName('');
-    tastaturAuf(); // gleich bereit für die nächste Person
-    $('eintragen').scrollIntoView();
+    zeigeSeite(3); // gleich bereit für die nächste Person
   }
 };
+$('personName').onclick = () => zeigeSeite(3);
 
 // ---------- Namensliste ----------
 // Fehler stehen hier direkt in der Liste, die Meldung oben ist von unten nicht zu sehen.
@@ -362,9 +384,7 @@ $('dazu').onclick = () => { if (listenAktion('nameDazu', { name: $('nameNeu').va
 $('vergessen').onclick = () => confirm('Die Reihenfolge der letzten Runde vergessen? Es kommen dann keine Namen nach der Reihe mehr vor.') && listenAktion('reihenfolgeVergessen');
 
 // ---------- Runde ----------
-const neueRunde = (art) => {
-  if (aktion('neueRunde', { art, teilnehmer: zahl('nTeilnehmer'), gewinner: zahl('nGewinner') })) tastaturAuf();
-};
+const neueRunde = (art) => aktion('neueRunde', { art, teilnehmer: zahl('nTeilnehmer'), gewinner: zahl('nGewinner') }); // zeige() springt auf Seite 3
 $('neuHoch').onclick = () => neueRunde('hoch');
 $('neuTief').onclick = () => neueRunde('tief');
 $('speichern').onclick = () => aktion('einstellungen', { teilnehmer: zahl('eTeilnehmer'), gewinner: zahl('eGewinner') });
@@ -378,26 +398,27 @@ $('neuerAbend').onclick = () => {
 
 // ---------- Anzeige ----------
 let lief = null; // lief zuletzt eine Runde? (null: noch nie angezeigt)
-// Seite 1: Eintragen. Seite 2: alles andere (Neue Runde, Ergebnis, Schon dran, Runde anpassen, Namensliste, Neuer Spielabend).
+// Seite 1: Verbinden, Runde, Ergebnis, Neuer Spielabend. 2: Namensliste. 3: Name. 4: Würfel. 5: Schon dran.
 function zeigeSeite(n) {
   document.body.dataset.seite = n;
-  $('seite').textContent = n === 1 ? 'Seite 2' : 'Seite 1';
-  if (n === 1 && feld !== $('name')) tastaturAuf(); // die Tastatur hing unter dem Listenfeld
+  document.querySelectorAll('#seiten button').forEach((b) => b.classList.toggle('aktiv', Number(b.dataset.s) === n));
+  if (n === 3) tastaturAuf(); // auf Seite 3 ist die Tastatur immer offen (und hing evtl. unter dem Listenfeld)
   scrollTo(0, 0);
 }
-$('seite').onclick = () => zeigeSeite(document.body.dataset.seite === '1' ? 2 : 1);
+document.querySelectorAll('#seiten button').forEach((b) => { b.onclick = () => zeigeSeite(Number(b.dataset.s)); });
 function zeige() {
   const r = daten.runde;
   const laeuft = r && !r.beendet;
-  ['eintragen', 'letzte', 'einstellungen'].forEach((id) => ($(id).hidden = !laeuft));
+  ['eintragen', 'wuerfelSeite', 'letzte', 'einstellungen'].forEach((id) => ($(id).hidden = !laeuft));
+  $('keineRunde').hidden = laeuft || !!daten.defekt;
   $('neu').hidden = laeuft || !!daten.defekt;
   $('defekt').hidden = !daten.defekt;
   $('defekt').textContent = daten.defekt;
   $('abend').hidden = laeuft || (!r && !daten.defekt); // nicht mitten in der Runde, nicht wenn es nichts zu löschen gibt
   $('ergebnis').hidden = !daten.rangliste;
   $('namensliste').hidden = !!daten.defekt;
-  // Beginnt oder endet eine Runde, springt die Anzeige auf die passende Seite (Eintragen oder Neue Runde/Ergebnis)
-  if (!!laeuft !== lief) { lief = !!laeuft; zeigeSeite(lief ? 1 : 2); }
+  // Beginnt eine Runde, springt die Anzeige auf Seite 3 (Name). Endet sie oder läuft keine, auf Seite 1 (Neue Runde/Ergebnis)
+  if (!!laeuft !== lief) { lief = !!laeuft; zeigeSeite(lief ? 3 : 1); }
   $('listeAnzahl').textContent = daten.namen.length ? `(${daten.namen.length})` : '';
   $('liste').replaceChildren(...daten.namen.map((n) => {
     const li = document.createElement('li');
