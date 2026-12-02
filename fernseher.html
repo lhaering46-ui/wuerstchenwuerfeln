@@ -64,6 +64,14 @@
   #kopplung.ok #kStatus { color: #b9b5a8; }
   #kopplung:not(.ok) #kStatus { color: #e8806f; }
   #sim { right: 1.6vw; bottom: .9vh; font-size: 3vh; color: var(--gelb); border: .4vh solid var(--gelb); border-radius: 1vh; padding: .2vh 1.2vw; background: var(--tafel); transform: rotate(-1deg); z-index: 4; }
+  #auswahl { inset: 0; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 3.5vh; }
+  #auswahl h2 { margin: 0 0 1vh; font-size: 12vh; font-weight: 400; color: var(--gelb); transform: rotate(-1deg); }
+  #auswahl .zeile { display: flex; align-items: center; gap: 2.5vw; font-size: 7vh; }
+  #auswahl .zeile > span { width: 22vw; text-align: right; }
+  #auswahl output { width: 12vw; text-align: center; font-size: 11vh; color: var(--kreide); line-height: 1; }
+  #auswahl button { font: inherit; width: 12vh; height: 12vh; padding: 0 0 1.2vh; color: var(--kreide); background: none; border: .55vh solid var(--kreide); border-radius: 1.3vh; font-size: 9vh; line-height: 1; cursor: pointer; }
+  #auswahl button:active { background: #ffffff22; }
+  #auswahl #start { width: auto; height: auto; margin-top: 3vh; padding: .5vh 4vw 1vh; font-size: 9vh; background: var(--rot); transform: rotate(1.5deg); }
   #probe { left: 50%; top: 20vh; transform: translateX(-50%); font-size: 6vh; background: var(--tafel); border: .5vh solid var(--kreide); border-radius: 1.2vh; padding: 1vh 3vw; z-index: 5; }
   #probe.kreide { font-weight: 400; }
 </style>
@@ -99,6 +107,12 @@
 
   <div id="kopplung" class="klar">Code am Handy: <b id="code"></b><span id="kStatus">getrennt</span></div>
   <div id="sim" class="klar" hidden></div>
+  <div id="auswahl" class="kreide" hidden>
+    <h2>Simulation</h2>
+    <div class="zeile"><span>Personen</span><button data-was="n" data-schritt="-5" aria-label="weniger Personen">−</button><output id="nPers"></output><button data-was="n" data-schritt="5" aria-label="mehr Personen">+</button></div>
+    <div class="zeile"><span>Gewinne</span><button data-was="g" data-schritt="-1" aria-label="weniger Gewinne">−</button><output id="nGew"></output><button data-was="g" data-schritt="1" aria-label="mehr Gewinne">+</button></div>
+    <button id="start">Start</button>
+  </div>
 </div>
 <div id="schnaps" hidden>
   <svg viewBox="0 0 120 150" fill="none" stroke="currentColor" stroke-width="5" stroke-linecap="round" stroke-linejoin="round"><path pathLength="1" d="M22 14 L98 12 L88 118 Q87 130 60 131 Q34 130 33 118 Z"/><path pathLength="1" d="M27 50 Q60 44 94 49"/><path pathLength="1" d="M42 70 Q46 96 52 108"/></svg>
@@ -219,21 +233,39 @@ function neueSicht(d) {
 }
 document.body.onclick = () => vollbild(false);
 
-const VORNAMEN = ['Anna', 'Ben', 'Clara', 'David', 'Emma', 'Felix', 'Greta', 'Hans', 'Ida', 'Jonas', 'Karla', 'Lukas', 'Mia', 'Nico', 'Olga', 'Paul', 'Quirin', 'Rosa', 'Sven', 'Tina', 'Uwe', 'Vera', 'Willi', 'Xaver', 'Yvonne', 'Zoe', 'Bernd', 'Heike', 'Jörg', 'Lena'];
+const VORNAMEN = ['Anna', 'Ben', 'Clara', 'David', 'Emma', 'Felix', 'Greta', 'Hans', 'Ida', 'Jonas', 'Karla', 'Lukas', 'Mia', 'Nico', 'Olga', 'Paul', 'Quirin', 'Rosa', 'Sven', 'Tina', 'Uwe', 'Vera', 'Willi', 'Xaver', 'Yvonne', 'Zoe', 'Bernd', 'Heike', 'Jörg', 'Lena',
+  'Armin', 'Birgit', 'Carsten', 'Doris', 'Erwin', 'Frieda', 'Gerd', 'Hanna', 'Ingo', 'Jutta', 'Kurt', 'Lotte', 'Max', 'Nora', 'Otto', 'Petra', 'Ralf', 'Silke', 'Tom', 'Ulla'];
+// Erst auswählen (Personen, Gewinne), dann läuft die Runde los
 function simulation() {
-  $('kopplung').hidden = true;
+  $('kopplung').hidden = $('warten').hidden = true;
+  $('auswahl').hidden = false;
+  let n = 30, g = 3;
+  const anzeigen = () => { g = Math.min(g, n); $('nPers').textContent = n; $('nGew').textContent = g; };
+  anzeigen();
+  $('auswahl').onclick = (e) => {
+    const b = e.target.closest('button');
+    if (!b) return;
+    if (b.id === 'start') return starte(n, g);
+    const s = Number(b.dataset.schritt);
+    if (b.dataset.was === 'n') n = Math.min(50, Math.max(5, n + s));
+    else g = Math.min(10, Math.max(1, g + s));
+    anzeigen();
+  };
+}
+function starte(personen, gewinner) {
+  $('auswahl').hidden = true;
   $('sim').hidden = false;
   const daten = {};
   const spiel = neuesSpiel({ getItem: (k) => daten[k] ?? null, setItem: (k, v) => (daten[k] = v), removeItem: (k) => delete daten[k] });
-  spiel.aktion('neueRunde', { art: 'hoch', teilnehmer: VORNAMEN.length, gewinner: 3 });
-  $('sim').textContent = 'SIMULATION · Person 0 von ' + VORNAMEN.length;
+  spiel.aktion('neueRunde', { art: 'hoch', teilnehmer: personen, gewinner });
+  $('sim').textContent = 'SIMULATION · Person 0 von ' + personen;
   zeige(spiel.fernseherSicht());
   let i = 0;
   const takt = setInterval(() => {
-    if (i < VORNAMEN.length) {
+    if (i < personen) {
       const wuerfe = Array.from({ length: 1 + Math.floor(Math.random() * 4) }, zufallsWurf);
       spiel.aktion('person', { name: VORNAMEN[i++], wuerfe });
-      $('sim').textContent = `SIMULATION · Person ${i} von ${VORNAMEN.length}`;
+      $('sim').textContent = `SIMULATION · Person ${i} von ${personen}`;
     } else { spiel.aktion('beenden'); clearInterval(takt); }
     zeige(spiel.fernseherSicht());
   }, 3000);
