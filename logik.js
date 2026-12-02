@@ -92,10 +92,12 @@ function platzChance(runde) {
   const { art, personen } = runde;
   if (personen.length === 0) return [];
   const m = fehlendeWuerfe(runde);
+  const alle = personen.flatMap((p) => p.wuerfe);
   return personen
     .map((p) => ({ name: p.name, bester: p.wuerfe.reduce((a, b) => (besser(art, a, b) ? a : b)) }))
     .sort((a, b) => (art === 'hoch' ? b.bester - a.bester : a.bester - b.bester)) // sort ist stabil
-    .map((p) => ({ name: p.name, chance: nichtGeschlagen(art, p.bester) ** m }));
+    // platz wie in der Rangliste: alle Würfe zählen, gleiche Summe = gleicher Platz
+    .map((p) => ({ name: p.name, chance: nichtGeschlagen(art, p.bester) ** m, platz: 1 + alle.filter((w) => besser(art, w, p.bester)).length }));
 }
 
 if (typeof module !== 'undefined') module.exports = { MIN, MAX, istSchnaps, rangliste, gewinnchance, platzChance }; // Node-Test; im Browser sind die Namen global

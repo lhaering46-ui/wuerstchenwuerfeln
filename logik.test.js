@@ -57,6 +57,7 @@ test('platzChance: Hoch, 44 mit 12 fehlenden Würfen etwa 0,946, Tief spiegelver
 test('platzChance: sortiert nach Platz, Gleichstand in Eintragsreihenfolge und gleiche Chance', () => {
   const c = platzChance(runde('hoch', [['A', 30], ['B', 40], ['C', 40, 20], ['D', 35]], 8));
   assert.deepStrictEqual(c.map((e) => e.name), ['B', 'C', 'D', 'A']);
+  assert.deepStrictEqual(c.map((e) => e.platz), [1, 1, 3, 4]); // B und C beide 40, D (35) hinter zwei Würfen, A (30) hinter drei
   assert.strictEqual(c[0].chance, c[1].chance);
   assert.ok(c[1].chance > c[2].chance && c[2].chance > c[3].chance);
   assert.deepStrictEqual(platzChance(runde('tief', [['A', 30], ['B', 12]])).map((e) => e.name), ['B', 'A']);

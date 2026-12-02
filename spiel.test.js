@@ -16,7 +16,7 @@ test('Fernseher-Sicht während der Runde: nur Namen und Balken, keine Summen', (
   const sicht = s.fernseherSicht();
   assert.deepStrictEqual(Object.keys(sicht).sort(), ['chancen', 'offen', 'runde', 'schnaps', 'wuerfe', 'zuletzt']);
   assert.deepStrictEqual(Object.keys(sicht.runde).sort(), ['art', 'beendet', 'gewinner', 'nr']);
-  assert.deepStrictEqual(Object.keys(sicht.chancen[0]).sort(), ['chance', 'name']);
+  assert.deepStrictEqual(Object.keys(sicht.chancen[0]).sort(), ['chance', 'name', 'platz']);
   assert.deepStrictEqual(Object.keys(sicht.zuletzt).sort(), ['name', 'platz']); // keine Summe
   assert.strictEqual(sicht.wuerfe, 2);
 });

@@ -2,10 +2,10 @@
 <html lang="de">
 <head>
 <meta charset="utf-8">
-<script src="aktuell.js?v=20261202122820"></script>
+<script src="aktuell.js?v=20261202123444"></script>
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>Würstchenwürfeln</title>
-<link rel="stylesheet" href="stil.css?v=20261202122820">
+<link rel="stylesheet" href="stil.css?v=20261202123444">
 <style>
   * { box-sizing: border-box; }
   html, body { margin: 0; height: 100%; }
@@ -28,16 +28,26 @@
   #untertitel.ehrung { color: var(--gelb); font-size: 6vh; top: 8.5vh; }
   #untertitel svg { height: 7vh; }
 
-  /* Säulen: Stufen nach Platz, der Name steht immer in der Säule (von unten nach oben), die Prozentzahl darüber */
-  #saeulen { left: 3.6vw; right: 3.6vw; top: 30%; bottom: 8%; border-bottom: .55vh solid #d8d4c6; display: flex; align-items: flex-end; border-radius: .3vh; container-type: inline-size; }
-  .s { --breite: calc(100cqw / max(var(--n), 10)); width: var(--breite); height: 100%; display: flex; align-items: flex-end; justify-content: center; font-size: min(4.6vh, calc(var(--breite) * .5)); }
+  /* Säulen: Höhe = Chance, den Platz zu halten. Der Name steht in der Säule, ist sie zu kurz, darüber. Die Prozentzahl steht ganz oben, der Platz unter der Säule. */
+  #saeulen, #raster { left: 7vw; right: 3.6vw; top: 30%; bottom: 8%; border-bottom: .55vh solid #d8d4c6; }
+  #saeulen { display: flex; align-items: flex-end; border-radius: .3vh; container-type: inline-size; }
+  /* Raster hinter den Säulen: gleicher Rand unten, damit 0 % und 100 % genau zu den Säulen passen */
+  #raster { border-bottom-color: transparent; }
+  .linie { position: absolute; left: 0; right: 0; border-top: .25vh dashed #d8d4c64d; }
+  .linie.null { border-top-color: transparent; }
+  .linie span { position: absolute; right: calc(100% + .8vw); top: 0; transform: translateY(-50%); font-size: 2.6vh; color: #b9b5a8; white-space: nowrap; }
+  .s { --breite: calc(100cqw / max(var(--n), 10)); position: relative; width: var(--breite); height: 100%; display: flex; align-items: flex-end; justify-content: center; font-size: min(4.6vh, calc(var(--breite) * .5)); }
   .saeule { position: relative; width: 82%; height: 0; min-height: .6vh; transition: height 1.2s ease; }
   .kr { position: absolute; inset: 0; background: var(--kreide); border-radius: 1.3vh .9vh .4vh .4vh / 1.1vh 1.5vh .4vh .4vh; filter: url(#kreidefilter); opacity: .94; }
   .g .kr { background: var(--gelb); }
   .name { position: absolute; left: 50%; width: 1.1em; margin-left: -.55em; line-height: 1.1; writing-mode: vertical-rl; transform: rotate(180deg); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; color: var(--tafel); top: 0; bottom: 0; padding-inline-start: 1vh; }
+  .name.aussen { top: auto; bottom: 100%; height: auto; max-height: 40vh; color: var(--kreide); padding: .6vh 0 0; }
+  .g .name.aussen { color: var(--gelb); }
   .pz { position: absolute; bottom: 100%; left: 50%; transform: translateX(-50%); padding-bottom: .6vh; white-space: nowrap; line-height: 1.1; font-size: min(5vh, calc(var(--breite) * .45)); color: var(--kreide); }
   .pz.rot { color: #e8806f; }
   #saeulen.dicht .pz { font-size: min(4vh, calc(var(--breite) * .48)); } /* ab 15 Säulen: kleiner und ohne Leerzeichen */
+  .pl { position: absolute; top: 100%; left: 0; right: 0; text-align: center; padding-top: 1vh; line-height: 1; font-size: min(4.4vh, calc(var(--breite) * .5)); color: #d8d4c6; }
+  .g .pl { color: var(--gelb); }
   #zuletzt { left: 4vw; top: 13vh; max-width: 24vw; display: flex; font-size: 5vh; color: var(--gelb); border: .4vh solid var(--gelb); border-radius: 1.2vh; padding: .2vh 1.4vw .7vh; background: var(--tafel); transform: rotate(-1deg); white-space: nowrap; }
   #zuletzt .zn { overflow: hidden; text-overflow: ellipsis; }
 
@@ -102,6 +112,7 @@
   </div>
   <h2 id="untertitel" class="kreide" hidden></h2>
 
+  <div id="raster" class="klar" hidden></div>
   <div id="zuletzt" class="kreide" hidden><span class="zn"></span><span class="zp"></span></div>
   <div id="saeulen" style="--n:10" hidden></div>
   <div id="rangliste" class="klar" hidden></div>
@@ -125,11 +136,11 @@
 </div>
 <div id="probe" class="kreide" hidden></div>
 
-<script src="geraet.js?v=20261202122820"></script>
-<script src="peerjs.min.js?v=20261202122820"></script>
-<script src="verbindung.js?v=20261202122820"></script>
-<script src="logik.js?v=20261202122820"></script>
-<script src="spiel.js?v=20261202122820"></script>
+<script src="geraet.js?v=20261202123444"></script>
+<script src="peerjs.min.js?v=20261202123444"></script>
+<script src="verbindung.js?v=20261202123444"></script>
+<script src="logik.js?v=20261202123444"></script>
+<script src="spiel.js?v=20261202123444"></script>
 <script>
 const $ = (id) => document.getElementById(id);
 let probeZeit;
@@ -146,6 +157,7 @@ if (!SIMULATION) $('code').textContent = koppelFernseher({
     probeZeit = setTimeout(() => ($('probe').hidden = true), 5000);
   },
 }).code;
+for (let p = 0; p <= 100; p += 10) $('raster').insertAdjacentHTML('beforeend', `<div class="linie${p ? '' : ' null'}" style="bottom:${p}%"><span>${p} %</span></div>`);
 const spalten = new Map(); // gleiche Elemente wiederverwenden, damit die Säulen wachsen statt springen
 let schnapsBisher = null;
 
@@ -158,12 +170,13 @@ function saeulen(chancen, gewinner) {
     if (!s) {
       s = document.createElement('div');
       s.className = 's';
-      s.innerHTML = '<div class="saeule"><div class="kr"></div><div class="name"></div><div class="pz"></div></div>';
+      s.innerHTML = '<div class="saeule"><div class="kr"></div><div class="name"></div><div class="pz"></div></div><div class="pl"></div>';
       s.querySelector('.name').textContent = c.name;
       spalten.set(key, s);
     }
     s.classList.toggle('g', i < gewinner); // die aktuell Führenden in Gelb
-    s.dataset.hoehe = n === 1 ? 100 : 100 - (i * 62) / (n - 1); // gleichmäßige Stufen von 100 % bis 38 %
+    s.dataset.chance = c.chance;
+    s.querySelector('.pl').textContent = c.platz;
     const pz = s.querySelector('.pz');
     pz.textContent = (c.chance < 0.01 ? '<1' : Math.round(c.chance * 100)) + (dicht ? '%' : ' %');
     pz.classList.toggle('rot', c.chance < 0.5);
@@ -172,7 +185,17 @@ function saeulen(chancen, gewinner) {
   $('saeulen').style.setProperty('--n', n);
   $('saeulen').classList.toggle('dicht', dicht);
   $('saeulen').replaceChildren(...neu);
-  requestAnimationFrame(() => { for (const s of neu) s.firstChild.style.height = s.dataset.hoehe + '%'; });
+  requestAnimationFrame(() => {
+    const hoehe = $('saeulen').clientHeight, rand = innerHeight * 0.02;
+    for (const s of neu) {
+      const px = s.dataset.chance * hoehe, name = s.querySelector('.name'), pz = s.querySelector('.pz');
+      s.firstChild.style.height = s.dataset.chance * 100 + '%';
+      name.classList.add('aussen'); // so hat der Name seine volle Länge und lässt sich messen
+      const aussen = name.offsetHeight + rand > px;
+      name.classList.toggle('aussen', aussen);
+      pz.style.bottom = aussen ? `calc(100% + ${name.offsetHeight}px)` : ''; // Prozentzahl über dem Namen
+    }
+  });
 }
 
 function zeige(d) {
@@ -192,6 +215,7 @@ function zeige(d) {
   $('titel').hidden = $('unter').hidden = $('art').hidden = $('untertitel').hidden = !r;
   $('zahlen').hidden = !laeuft;
   $('saeulen').hidden = !laeuft;
+  $('raster').hidden = !laeuft || !d.chancen.length; // nur wenn Säulen da sind
   $('zuletzt').hidden = !(laeuft && d.zuletzt);
   if (laeuft && d.zuletzt) { $('zuletzt').firstChild.textContent = d.zuletzt.name; $('zuletzt').lastChild.textContent = ': Platz ' + d.zuletzt.platz; }
   $('rangliste').hidden = !r || !r.beendet;
