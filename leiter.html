@@ -91,6 +91,8 @@
   <table id="rangliste"></table>
 </section>
 
+<div id="defekt" class="fehler" hidden></div>
+
 <!-- Neue Runde -->
 <section id="neu" hidden>
   <h2>Neue Runde</h2>
@@ -104,14 +106,26 @@
   </p>
 </section>
 
+<section id="abend" hidden>
+  <button id="neuerAbend" class="gefahr" style="width:100%">Neuer Spielabend (alles löschen)</button>
+</section>
+
 <script src="geraet.js"></script>
 <script src="peerjs.min.js"></script>
 <script src="verbindung.js"></script>
+<script src="logik.js"></script>
+<script src="spiel.js"></script>
 <script>
 const $ = (id) => document.getElementById(id);
+const spiel = neuesSpiel(localStorage);
 const fernseher = koppelHandy({
-  beiStatus: (an) => { $('kStatus').textContent = an ? 'verbunden ✔' : 'getrennt, verbinde …'; $('probe').disabled = !an; },
+  beiStatus: (an) => {
+    $('kStatus').textContent = an ? 'verbunden ✔' : 'getrennt, verbinde …';
+    $('probe').disabled = !an;
+    if (an) sendeSicht(); // neuer oder wiederhergestellter Fernseher bekommt gleich den aktuellen Stand
+  },
 });
+const sendeSicht = () => fernseher.senden({ typ: 'sicht', sicht: spiel.fernseherSicht() });
 $('kCode').oninput = () => {
   const code = fernseher.verbinden($('kCode').value);
   if (code) localStorage.setItem('koppelCode', code);
@@ -119,16 +133,24 @@ $('kCode').oninput = () => {
 };
 $('probe').onclick = () => fernseher.senden({ typ: 'probe', text: 'Hallo vom Handy! ' + new Date().toLocaleTimeString('de') });
 if (localStorage.getItem('koppelCode')) { $('kCode').value = localStorage.getItem('koppelCode'); $('kCode').oninput(); }
-const istSchnaps = (s) => s % 11 === 0;
 let daten = null;
 let wuerfe = []; // Würfe der Person, die gerade eingetragen wird
 
-async function aktion(name, body = {}) {
-  const res = await fetch('/api/' + name, { method: 'POST', body: JSON.stringify(body) }).catch(() => null);
-  if (!res) return zeigeFehler('Keine Verbindung zum Laptop');
-  if (!res.ok) return zeigeFehler(await res.text());
+// Führt die Aktion auf dem Handy aus, zeigt das Ergebnis und schickt es an den Fernseher.
+function aktion(name, body = {}) {
+  try {
+    spiel.aktion(name, body);
+  } catch (e) {
+    return zeigeFehler(e.message);
+  }
   $('fehler').hidden = true;
+  aktualisiere();
   return true;
+}
+function aktualisiere() {
+  daten = spiel.leiterSicht();
+  zeige();
+  sendeSicht();
 }
 function zeigeFehler(text) {
   $('fehler').textContent = text;
@@ -171,13 +193,13 @@ function pruefeName() {
 $('plusWurf').onclick = wurfDazu;
 $('summe').onkeydown = (e) => { if (e.key === 'Enter') wurfDazu(); };
 $('name').oninput = pruefeName;
-$('fertig').onclick = async () => {
+$('fertig').onclick = () => {
   if ($('summe').value && !wurfDazu()) return; // getippte, aber nicht hinzugefügte Summe nicht verlieren
   const name = $('name').value.trim();
   if (!name) return zeigeFehler('Bitte einen Namen eintragen');
   if (!wuerfe.length) return zeigeFehler('Bitte mindestens einen Wurf eintragen');
   if (!$('schonDran').hidden && !confirm(name + ' hat schon gewürfelt. Trotzdem eintragen?')) return;
-  if (await aktion('person', { name, wuerfe })) {
+  if (aktion('person', { name, wuerfe })) {
     wuerfe = [];
     $('name').value = '';
     zeigeWuerfe();
@@ -192,13 +214,22 @@ $('neuHoch').onclick = () => neueRunde('hoch');
 $('neuTief').onclick = () => neueRunde('tief');
 $('speichern').onclick = () => aktion('einstellungen', { teilnehmer: zahl('eTeilnehmer'), gewinner: zahl('eGewinner') });
 $('beenden').onclick = () => confirm('Runde wirklich beenden? Danach kann niemand mehr eingetragen werden.') && aktion('beenden');
+$('neuerAbend').onclick = () => {
+  if (!confirm('Neuer Spielabend? Alle Runden und Ergebnisse auf diesem Handy werden gelöscht.')) return;
+  spiel.neuerAbend();
+  $('fehler').hidden = true;
+  aktualisiere();
+};
 
 // ---------- Anzeige ----------
 function zeige() {
   const r = daten.runde;
   const laeuft = r && !r.beendet;
   ['eintragen', 'letzte', 'einstellungen'].forEach((id) => ($(id).hidden = !laeuft));
-  $('neu').hidden = laeuft;
+  $('neu').hidden = laeuft || !!daten.defekt;
+  $('defekt').hidden = !daten.defekt;
+  $('defekt').textContent = daten.defekt;
+  $('abend').hidden = laeuft || (!r && !daten.defekt); // nicht mitten in der Runde, nicht wenn es nichts zu löschen gibt
   $('ergebnis').hidden = !daten.rangliste;
 
   $('namen').replaceChildren(...daten.namen.map((n) => Object.assign(document.createElement('option'), { value: n })));
@@ -240,11 +271,8 @@ function zeige() {
   }
 }
 
-const live = new EventSource('/live?sicht=leiter');
-live.onmessage = (e) => { daten = JSON.parse(e.data); zeige(); };
-live.onerror = () => zeigeFehler('Verbindung zum Laptop unterbrochen … versuche neu');
-live.onopen = () => { $('fehler').hidden = true; };
 zeigeWuerfe();
+aktualisiere();
 </script>
 </body>
 </html>

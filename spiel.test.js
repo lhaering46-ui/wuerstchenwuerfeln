@@ -1,0 +1,80 @@
+const test = require('node:test');
+const assert = require('node:assert');
+const { neuesSpiel } = require('./spiel');
+
+// Ersatz für localStorage
+const speicher = (start = {}) => {
+  const m = new Map(Object.entries(start));
+  return { m, getItem: (k) => (m.has(k) ? m.get(k) : null), setItem: (k, v) => m.set(k, String(v)), removeItem: (k) => m.delete(k) };
+};
+const runde = (s, art = 'hoch') => s.aktion('neueRunde', { art, teilnehmer: 10, gewinner: 3 });
+
+test('Fernseher-Sicht während der Runde: nur Namen und Balken, keine Summen', () => {
+  const s = neuesSpiel(speicher());
+  runde(s);
+  s.aktion('person', { name: 'Anna', wuerfe: [51, 37] });
+  const sicht = s.fernseherSicht();
+  assert.deepStrictEqual(Object.keys(sicht).sort(), ['chancen', 'offen', 'runde', 'schnaps', 'wuerfe']);
+  assert.deepStrictEqual(Object.keys(sicht.runde).sort(), ['art', 'beendet', 'nr']);
+  assert.deepStrictEqual(Object.keys(sicht.chancen[0]).sort(), ['chance', 'name']);
+  assert.strictEqual(sicht.wuerfe, 2);
+});
+
+test('Schnaps wird gezählt, ohne Namen', () => {
+  const s = neuesSpiel(speicher());
+  runde(s);
+  s.aktion('person', { name: 'Ben', wuerfe: [22, 40, 33] });
+  assert.strictEqual(s.fernseherSicht().schnaps, 2);
+});
+
+test('Siegerehrung nach „beenden“ enthält die Rangliste', () => {
+  const s = neuesSpiel(speicher());
+  runde(s, 'tief');
+  s.aktion('person', { name: 'Cem', wuerfe: [20] });
+  s.aktion('beenden');
+  const sicht = s.fernseherSicht();
+  assert.deepStrictEqual([sicht.rangliste[0].name, sicht.rangliste[0].gewinner], ['Cem', true]);
+  assert.throws(() => s.aktion('person', { name: 'Spät', wuerfe: [20] }), /keine Runde/);
+});
+
+test('Ungültige Eingabe: Fehler, Stand und Speicher bleiben', () => {
+  const sp = speicher();
+  const s = neuesSpiel(sp);
+  runde(s);
+  const gespeichert = sp.m.get('spielstand');
+  assert.throws(() => s.aktion('person', { name: 'Dora', wuerfe: [55] }), /zwischen 9 und 54/);
+  assert.throws(() => s.aktion('gibtsNicht'), /Unbekannte/);
+  assert.strictEqual(sp.m.get('spielstand'), gespeichert);
+  assert.strictEqual(s.leiterSicht().runde.personen.length, 0);
+});
+
+test('Nach Neuladen ist der Stand noch da; Neuer Abend löscht ihn', () => {
+  const sp = speicher({ koppelCode: 'ABCD' });
+  const s = neuesSpiel(sp);
+  runde(s);
+  s.aktion('person', { name: 'Eva', wuerfe: [30] });
+  assert.strictEqual(neuesSpiel(sp).leiterSicht().runde.personen[0].name, 'Eva');
+  s.neuerAbend();
+  assert.strictEqual(neuesSpiel(sp).leiterSicht().runde, null);
+  assert.strictEqual(sp.m.get('koppelCode'), 'ABCD'); // Kopplung bleibt
+});
+
+test('Beschädigter Stand wird nicht überschrieben, Neuer Abend sichert eine Kopie', () => {
+  const sp = speicher({ spielstand: '{kaputt' });
+  const s = neuesSpiel(sp);
+  assert.match(s.leiterSicht().defekt, /beschädigt/);
+  assert.throws(() => s.aktion('neueRunde', { art: 'hoch', teilnehmer: 5, gewinner: 1 }), /beschädigt/);
+  assert.strictEqual(sp.m.get('spielstand'), '{kaputt');
+  s.neuerAbend();
+  assert.strictEqual(sp.m.get('spielstandDefekt'), '{kaputt');
+  assert.strictEqual(s.leiterSicht().defekt, null);
+  runde(s); // geht wieder
+});
+
+test('Speichern schlägt fehl: Stand wie vorher', () => {
+  const sp = speicher();
+  const s = neuesSpiel(sp);
+  sp.setItem = () => { throw new DOMException('voll', 'QuotaExceededError'); };
+  assert.throws(() => runde(s), /nicht möglich/);
+  assert.strictEqual(s.leiterSicht().runde, null);
+});

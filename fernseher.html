@@ -34,7 +34,6 @@
   #schnaps { position: fixed; inset: 0; display: flex; align-items: center; justify-content: center; background: #000a; font-size: 14vw; font-weight: 900; color: #f9d71c; text-shadow: 0 0 4vw #e67e22; }
   #schnaps.an { animation: schnaps 4s forwards; }
   @keyframes schnaps { 0% { opacity: 0; transform: scale(.3) rotate(-10deg); } 12% { opacity: 1; transform: scale(1.1) rotate(3deg); } 20% { transform: scale(1); } 85% { opacity: 1; } 100% { opacity: 0; } }
-  #getrennt { position: fixed; bottom: 1vh; right: 1vw; font-size: 1.2vw; color: #ff8a80; }
   #kopplung { position: fixed; bottom: 1vh; left: 1vw; font-size: 1.4vw; color: #f0d9b5; }
   #kopplung b { font-size: 4vw; letter-spacing: .3vw; color: #f9d71c; }
   #kopplung.ok { color: #9be39b; }
@@ -60,7 +59,6 @@
   <div id="warten" class="leer">Gleich geht's los!</div>
 </main>
 <div id="schnaps" hidden>🥃 SCHNAPS!</div>
-<div id="getrennt" hidden>Verbindung zum Programm unterbrochen …</div>
 
 <div id="kopplung">Code am Handy eingeben:<br><b id="code"></b><div id="kStatus">getrennt</div></div>
 <div id="probe" hidden></div>
@@ -73,7 +71,8 @@ const $ = (id) => document.getElementById(id);
 let probeZeit;
 $('code').textContent = koppelFernseher({
   beiStatus: (an) => { $('kStatus').textContent = an ? 'verbunden' : 'getrennt'; $('kopplung').classList.toggle('ok', an); },
-  beiNachricht: (d) => { // S2: nur die Probe-Nachricht
+  beiNachricht: (d) => {
+    if (d.typ === 'sicht') return neueSicht(d.sicht);
     if (d.typ !== 'probe') return;
     $('probe').textContent = String(d.text).slice(0, 60);
     $('probe').hidden = false;
@@ -150,15 +149,14 @@ function zeige(d) {
   }
 }
 
-const live = new EventSource('/live?sicht=fernseher');
 let letzteDaten = '';
-live.onmessage = (e) => {
-  $('getrennt').hidden = true;
-  if (e.data === letzteDaten) return; // nach Neuverbindung nicht die Siegerehrung neu abspielen
-  letzteDaten = e.data;
-  zeige(JSON.parse(e.data));
-};
-live.onerror = () => ($('getrennt').hidden = false);
+function neueSicht(d) {
+  if (!d || typeof d !== 'object') return;
+  const text = JSON.stringify(d);
+  if (text === letzteDaten) return; // nach Neuverbindung nicht die Siegerehrung neu abspielen
+  letzteDaten = text;
+  zeige(d);
+}
 document.body.onclick = () => vollbild(false);
 </script>
 </body>
