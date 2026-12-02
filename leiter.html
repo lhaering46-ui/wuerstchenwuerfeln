@@ -1,0 +1,230 @@
+<!doctype html>
+<html lang="de">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Würstchenwürfeln – Spielleiter</title>
+<style>
+  * { box-sizing: border-box; }
+  body { font-family: system-ui, sans-serif; margin: 0; padding: 12px; background: #f4efe6; color: #222; font-size: 18px; }
+  h1 { font-size: 22px; margin: 0 0 12px; }
+  h2 { font-size: 18px; margin: 0 0 8px; }
+  section { background: #fff; border-radius: 12px; padding: 14px; margin-bottom: 12px; box-shadow: 0 1px 3px #0002; }
+  label { display: block; margin: 8px 0 4px; font-size: 15px; color: #555; }
+  input { width: 100%; font-size: 20px; padding: 10px; border: 1px solid #bbb; border-radius: 8px; }
+  button { font-size: 18px; padding: 12px 14px; border: 0; border-radius: 8px; background: #8a4b2a; color: #fff; cursor: pointer; }
+  button.zweit { background: #ddd; color: #222; }
+  button.gefahr { background: #b3261e; }
+  button:disabled { opacity: .4; }
+  .zeile { display: flex; gap: 8px; align-items: end; }
+  .zeile > * { flex: 1; }
+  .warnung { color: #b3261e; font-weight: bold; margin-top: 4px; }
+  .fehler { background: #b3261e; color: #fff; padding: 10px; border-radius: 8px; margin-bottom: 12px; }
+  .chips { display: flex; flex-wrap: wrap; gap: 6px; margin: 10px 0; min-height: 10px; }
+  .chip { background: #f0d9b5; border-radius: 16px; padding: 6px 12px; font-size: 18px; }
+  .chip.schnaps { background: #ffd54f; font-weight: bold; }
+  .chip button { background: none; color: #8a4b2a; padding: 0 0 0 6px; font-size: 18px; }
+  .preis { font-size: 20px; font-weight: bold; margin: 6px 0 10px; }
+  ul { list-style: none; padding: 0; margin: 0; }
+  li { display: flex; justify-content: space-between; align-items: center; padding: 8px 0; border-bottom: 1px solid #eee; gap: 8px; }
+  li button { padding: 6px 10px; font-size: 15px; }
+  .info { color: #555; font-size: 16px; }
+  table { width: 100%; border-collapse: collapse; }
+  td { padding: 6px 4px; border-bottom: 1px solid #eee; }
+  tr.gewinner td { font-weight: bold; background: #fff4d6; }
+  [hidden] { display: none !important; }
+</style>
+</head>
+<body>
+<div class="zeile" style="align-items:center;margin-bottom:12px">
+  <h1 style="margin:0">🌭🎲 Spielleiter</h1>
+  <button id="vollbild" class="zweit" style="flex:0 0 auto" onclick="vollbild(true)">Vollbild</button>
+</div>
+<div id="fehler" class="fehler" hidden></div>
+
+<!-- Laufende Runde: Eintragen -->
+<section id="eintragen" hidden>
+  <h2 id="rundenTitel"></h2>
+  <div class="info" id="rundenInfo"></div>
+  <label for="name">Name</label>
+  <input id="name" list="namen" autocomplete="off" autocapitalize="words">
+  <datalist id="namen"></datalist>
+  <div id="schonDran" class="warnung" hidden>Hat in dieser Runde schon gewürfelt!</div>
+  <div class="zeile">
+    <div>
+      <label for="summe">Summe des Wurfs (9–54)</label>
+      <input id="summe" type="number" inputmode="numeric" min="9" max="54">
+    </div>
+    <button id="plusWurf" class="zweit" style="flex:0 0 auto">+ Wurf</button>
+  </div>
+  <div class="chips" id="chips"></div>
+  <div class="preis" id="preis"></div>
+  <button id="fertig" style="width:100%">Fertig</button>
+</section>
+
+<section id="letzte" hidden>
+  <h2>Schon dran in dieser Runde</h2>
+  <ul id="personen"></ul>
+</section>
+
+<section id="einstellungen" hidden>
+  <h2>Runde anpassen</h2>
+  <div class="zeile">
+    <div><label for="eTeilnehmer">Teilnehmer ca.</label><input id="eTeilnehmer" type="number" inputmode="numeric" min="1"></div>
+    <div><label for="eGewinner">Gewinnerplätze</label><input id="eGewinner" type="number" inputmode="numeric" min="1"></div>
+  </div>
+  <p><button id="speichern" class="zweit">Speichern</button></p>
+  <button id="beenden" class="gefahr" style="width:100%">Runde beenden → Siegerehrung</button>
+</section>
+
+<!-- Ergebnis der beendeten Runde -->
+<section id="ergebnis" hidden>
+  <h2 id="ergebnisTitel"></h2>
+  <table id="rangliste"></table>
+</section>
+
+<!-- Neue Runde -->
+<section id="neu" hidden>
+  <h2>Neue Runde</h2>
+  <div class="zeile">
+    <div><label for="nTeilnehmer">Teilnehmer ca.</label><input id="nTeilnehmer" type="number" inputmode="numeric" min="1" value="45"></div>
+    <div><label for="nGewinner">Gewinnerplätze</label><input id="nGewinner" type="number" inputmode="numeric" min="1" value="3"></div>
+  </div>
+  <p class="zeile">
+    <button id="neuHoch">⬆ Hoch</button>
+    <button id="neuTief">⬇ Tief</button>
+  </p>
+</section>
+
+<script src="geraet.js"></script>
+<script>
+const $ = (id) => document.getElementById(id);
+const istSchnaps = (s) => s % 11 === 0;
+let daten = null;
+let wuerfe = []; // Würfe der Person, die gerade eingetragen wird
+
+async function aktion(name, body = {}) {
+  const res = await fetch('/api/' + name, { method: 'POST', body: JSON.stringify(body) }).catch(() => null);
+  if (!res) return zeigeFehler('Keine Verbindung zum Laptop');
+  if (!res.ok) return zeigeFehler(await res.text());
+  $('fehler').hidden = true;
+  return true;
+}
+function zeigeFehler(text) {
+  $('fehler').textContent = text;
+  $('fehler').hidden = false;
+  return false;
+}
+const zahl = (id) => Number($(id).value);
+const euro = (n) => (n * 0.5).toFixed(2).replace('.', ',') + ' €';
+
+// ---------- Würfe der aktuellen Person ----------
+function wurfDazu() {
+  const s = zahl('summe');
+  if (!Number.isInteger(s) || s < 9 || s > 54) return zeigeFehler('Die Summe muss zwischen 9 und 54 liegen');
+  $('fehler').hidden = true;
+  wuerfe.push(s);
+  $('summe').value = '';
+  $('summe').focus();
+  zeigeWuerfe();
+  return true;
+}
+function zeigeWuerfe() {
+  $('chips').replaceChildren(...wuerfe.map((s, i) => {
+    const chip = document.createElement('span');
+    chip.className = 'chip' + (istSchnaps(s) ? ' schnaps' : '');
+    chip.textContent = s + (istSchnaps(s) ? ' 🥃' : '');
+    const weg = document.createElement('button');
+    weg.textContent = '✕';
+    weg.setAttribute('aria-label', 'Wurf ' + s + ' entfernen');
+    weg.onclick = () => { wuerfe.splice(i, 1); zeigeWuerfe(); };
+    chip.append(weg);
+    return chip;
+  }));
+  $('preis').textContent = wuerfe.length ? `${wuerfe.length} Würfe = ${euro(wuerfe.length)}` : '';
+}
+function pruefeName() {
+  const n = $('name').value.trim().toLowerCase();
+  $('schonDran').hidden = !n || !daten?.runde?.personen.some((p) => p.name.toLowerCase() === n);
+}
+
+$('plusWurf').onclick = wurfDazu;
+$('summe').onkeydown = (e) => { if (e.key === 'Enter') wurfDazu(); };
+$('name').oninput = pruefeName;
+$('fertig').onclick = async () => {
+  if ($('summe').value && !wurfDazu()) return; // getippte, aber nicht hinzugefügte Summe nicht verlieren
+  const name = $('name').value.trim();
+  if (!name) return zeigeFehler('Bitte einen Namen eintragen');
+  if (!wuerfe.length) return zeigeFehler('Bitte mindestens einen Wurf eintragen');
+  if (!$('schonDran').hidden && !confirm(name + ' hat schon gewürfelt. Trotzdem eintragen?')) return;
+  if (await aktion('person', { name, wuerfe })) {
+    wuerfe = [];
+    $('name').value = '';
+    zeigeWuerfe();
+    pruefeName();
+    $('name').focus();
+  }
+};
+
+// ---------- Runde ----------
+const neueRunde = (art) => aktion('neueRunde', { art, teilnehmer: zahl('nTeilnehmer'), gewinner: zahl('nGewinner') });
+$('neuHoch').onclick = () => neueRunde('hoch');
+$('neuTief').onclick = () => neueRunde('tief');
+$('speichern').onclick = () => aktion('einstellungen', { teilnehmer: zahl('eTeilnehmer'), gewinner: zahl('eGewinner') });
+$('beenden').onclick = () => confirm('Runde wirklich beenden? Danach kann niemand mehr eingetragen werden.') && aktion('beenden');
+
+// ---------- Anzeige ----------
+function zeige() {
+  const r = daten.runde;
+  const laeuft = r && !r.beendet;
+  ['eintragen', 'letzte', 'einstellungen'].forEach((id) => ($(id).hidden = !laeuft));
+  $('neu').hidden = laeuft;
+  $('ergebnis').hidden = !daten.rangliste;
+
+  $('namen').replaceChildren(...daten.namen.map((n) => Object.assign(document.createElement('option'), { value: n })));
+
+  if (r) {
+    // Werte der letzten Runde als Vorschlag für die nächste
+    $('nTeilnehmer').value = r.teilnehmer;
+    $('nGewinner').value = r.gewinner;
+  }
+  if (laeuft) {
+    const anzahl = r.personen.reduce((n, p) => n + p.wuerfe.length, 0);
+    $('rundenTitel').textContent = `Runde ${r.nr}: ${r.art === 'hoch' ? '⬆ HOCH' : '⬇ TIEF'}`;
+    $('rundenInfo').textContent = `${r.personen.length} von ca. ${r.teilnehmer} dran · ${anzahl} Würfe · ${r.gewinner} Gewinnerplätze`;
+    if (document.activeElement !== $('eTeilnehmer') && document.activeElement !== $('eGewinner')) {
+      $('eTeilnehmer').value = r.teilnehmer;
+      $('eGewinner').value = r.gewinner;
+    }
+    $('personen').replaceChildren(...r.personen.slice().reverse().map((p) => {
+      const li = document.createElement('li');
+      const text = document.createElement('span');
+      text.textContent = `${p.name}: ${p.wuerfe.join(', ')} (${euro(p.wuerfe.length)})`;
+      const weg = document.createElement('button');
+      weg.className = 'zweit';
+      weg.textContent = 'Löschen';
+      weg.onclick = () => confirm(`Eintrag von ${p.name} löschen?`) && aktion('loeschen', { id: p.id });
+      li.append(text, weg);
+      return li;
+    }));
+    pruefeName();
+  }
+  if (daten.rangliste) {
+    $('ergebnisTitel').textContent = `Ergebnis Runde ${r.nr} (${r.art === 'hoch' ? 'Hoch' : 'Tief'})`;
+    $('rangliste').replaceChildren(...daten.rangliste.map((e) => {
+      const tr = document.createElement('tr');
+      if (e.platz <= r.gewinner) tr.className = 'gewinner';
+      for (const t of [e.platz + '.', e.name, e.summe]) tr.insertCell().textContent = t;
+      return tr;
+    }));
+  }
+}
+
+const live = new EventSource('/live?sicht=leiter');
+live.onmessage = (e) => { daten = JSON.parse(e.data); zeige(); };
+live.onerror = () => zeigeFehler('Verbindung zum Laptop unterbrochen … versuche neu');
+live.onopen = () => { $('fehler').hidden = true; };
+zeigeWuerfe();
+</script>
+</body>
+</html>

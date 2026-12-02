@@ -1,0 +1,145 @@
+<!doctype html>
+<html lang="de">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Würstchenwürfeln</title>
+<style>
+  * { box-sizing: border-box; }
+  html, body { margin: 0; height: 100%; }
+  body { font-family: system-ui, sans-serif; background: radial-gradient(circle at top, #3b2116, #140b07); color: #fbeedd; font-size: 2vw; overflow: hidden; cursor: pointer; }
+  main { padding: 3vh 5vw; height: 100%; display: flex; flex-direction: column; }
+  header { display: flex; align-items: center; gap: 2vw; }
+  h1 { font-size: 8vh; margin: 0; }
+  .art { font-size: 8vh; font-weight: 900; padding: .05em .5em; border-radius: .3em; }
+  .art.hoch { background: #c0392b; }
+  .art.tief { background: #2471a3; }
+  .zahlen { display: flex; gap: 5vw; margin: 2vh 0 3vh; font-size: 3.5vh; color: #e8c9a6; }
+  .zahlen b { font-size: 6vh; color: #fff; margin-right: .3em; }
+  h2 { font-size: 4vh; margin: 0 0 1.5vh; color: #e8c9a6; font-weight: 600; }
+  /* 10 Reihen müssen auf den Bildschirm passen, darum Höhen in vh */
+  #balken { display: flex; flex-direction: column; gap: 1vh; flex: 1; }
+  .reihe { display: grid; grid-template-columns: 22vw 1fr; align-items: center; gap: 1.5vw; }
+  .reihe .name { font-size: 4vh; line-height: 1.1; text-align: right; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+  .reihe .bahn { height: 3.6vh; background: #ffffff14; border-radius: 1vh; overflow: hidden; }
+  .reihe .fuell { height: 100%; min-width: .6vw; border-radius: 1vh; background: linear-gradient(90deg, #e67e22, #f9d71c); transition: width 1.2s ease; }
+  .leer { font-size: 3vw; color: #e8c9a6; margin-top: 10vh; text-align: center; }
+  /* Siegerehrung */
+  #rangliste { display: grid; grid-auto-flow: column; grid-template-rows: repeat(8, auto); gap: 1vh 4vw; }
+  .platz { display: grid; grid-template-columns: 4vw 1fr 5vw; gap: 1vw; font-size: 2.6vw; padding: .4vh 1vw; border-radius: .8vh; opacity: 0; animation: rein .6s forwards; }
+  .platz.gewinner { background: #f9d71c; color: #3b2116; font-weight: 800; font-size: 3vw; }
+  .platz .summe { text-align: right; }
+  @keyframes rein { from { opacity: 0; transform: translateY(2vh); } to { opacity: 1; transform: none; } }
+  /* Schnaps */
+  #schnaps { position: fixed; inset: 0; display: flex; align-items: center; justify-content: center; background: #000a; font-size: 14vw; font-weight: 900; color: #f9d71c; text-shadow: 0 0 4vw #e67e22; }
+  #schnaps.an { animation: schnaps 4s forwards; }
+  @keyframes schnaps { 0% { opacity: 0; transform: scale(.3) rotate(-10deg); } 12% { opacity: 1; transform: scale(1.1) rotate(3deg); } 20% { transform: scale(1); } 85% { opacity: 1; } 100% { opacity: 0; } }
+  #getrennt { position: fixed; bottom: 1vh; right: 1vw; font-size: 1.2vw; color: #ff8a80; }
+  [hidden] { display: none !important; }
+</style>
+</head>
+<body>
+<main>
+  <header><h1 id="titel">🌭🎲 Würstchenwürfeln</h1><span id="art" class="art" hidden></span></header>
+  <div id="laeuft" hidden>
+    <div class="zahlen">
+      <div><b id="wuerfe">0</b>Würfe</div>
+      <div><b id="offen">0</b>Spieler noch offen (ca.)</div>
+    </div>
+    <h2>Chance auf einen Gewinnerplatz</h2>
+  </div>
+  <div id="balken"></div>
+  <div id="ehrung" hidden>
+    <h2 style="font-size:3.5vw; color:#f9d71c">🏆 Siegerehrung</h2>
+    <div id="rangliste"></div>
+  </div>
+  <div id="warten" class="leer">Gleich geht's los!</div>
+</main>
+<div id="schnaps" hidden>🥃 SCHNAPS!</div>
+<div id="getrennt" hidden>Verbindung zum Programm unterbrochen …</div>
+
+<script src="geraet.js"></script>
+<script>
+const $ = (id) => document.getElementById(id);
+const reihen = new Map(); // gleiche Elemente wiederverwenden, damit die Balken gleiten statt springen
+let schnapsBisher = null;
+
+function balken(chancen) {
+  const gesehen = {};
+  const neu = chancen.map((c) => {
+    const nr = (gesehen[c.name] = (gesehen[c.name] || 0) + 1);
+    const key = c.name + '#' + nr; // zwei Personen mit gleichem Namen auseinanderhalten
+    let r = reihen.get(key);
+    if (!r) {
+      r = document.createElement('div');
+      r.className = 'reihe';
+      r.innerHTML = '<div class="name"></div><div class="bahn"><div class="fuell" style="width:0"></div></div>';
+      r.firstChild.textContent = c.name;
+      reihen.set(key, r);
+    }
+    requestAnimationFrame(() => (r.querySelector('.fuell').style.width = c.chance * 100 + '%'));
+    return r;
+  });
+  $('balken').replaceChildren(...neu);
+}
+
+function zeige(d) {
+  if (schnapsBisher !== null && d.schnaps > schnapsBisher) {
+    const s = $('schnaps');
+    s.hidden = false;
+    s.classList.remove('an');
+    void s.offsetWidth; // Animation neu starten
+    s.classList.add('an');
+    clearTimeout(s.timer);
+    s.timer = setTimeout(() => (s.hidden = true), 4000);
+  }
+  schnapsBisher = d.schnaps;
+
+  const r = d.runde;
+  $('warten').hidden = !!r;
+  $('art').hidden = !r;
+  $('laeuft').hidden = !r || r.beendet;
+  $('ehrung').hidden = !r || !r.beendet;
+  $('balken').hidden = !r || r.beendet;
+  if (!r) return;
+
+  $('titel').textContent = 'Runde ' + r.nr;
+  $('art').textContent = r.art === 'hoch' ? '⬆ HOCH' : '⬇ TIEF';
+  $('art').className = 'art ' + r.art;
+
+  if (!r.beendet) {
+    $('wuerfe').textContent = d.wuerfe;
+    $('offen').textContent = d.offen;
+    if (d.chancen.length) balken(d.chancen);
+    else $('balken').replaceChildren(Object.assign(document.createElement('div'), { className: 'leer', textContent: 'Wer würfelt als Erstes?' }));
+  } else {
+    reihen.clear();
+    const n = d.rangliste.length;
+    $('rangliste').replaceChildren(...d.rangliste.map((e, i) => {
+      const div = document.createElement('div');
+      div.className = 'platz' + (e.gewinner ? ' gewinner' : '');
+      div.style.animationDelay = (n - 1 - i) * 0.5 + 's'; // von hinten aufdecken, Platz 1 zuletzt
+      for (const [cls, t] of [['', e.platz + '.'], ['', e.name], ['summe', e.summe]]) {
+        const s = document.createElement('span');
+        s.className = cls;
+        s.textContent = t;
+        div.append(s);
+      }
+      return div;
+    }));
+  }
+}
+
+const live = new EventSource('/live?sicht=fernseher');
+let letzteDaten = '';
+live.onmessage = (e) => {
+  $('getrennt').hidden = true;
+  if (e.data === letzteDaten) return; // nach Neuverbindung nicht die Siegerehrung neu abspielen
+  letzteDaten = e.data;
+  zeige(JSON.parse(e.data));
+};
+live.onerror = () => ($('getrennt').hidden = false);
+document.body.onclick = () => vollbild(false);
+</script>
+</body>
+</html>
