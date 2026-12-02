@@ -63,6 +63,7 @@
   #kopplung b { font-size: 2.8vh; letter-spacing: .25vw; color: var(--gelb); }
   #kopplung.ok #kStatus { color: #b9b5a8; }
   #kopplung:not(.ok) #kStatus { color: #e8806f; }
+  #sim { right: 1.6vw; bottom: .9vh; font-size: 3vh; color: var(--gelb); border: .4vh solid var(--gelb); border-radius: 1vh; padding: .2vh 1.2vw; background: var(--tafel); transform: rotate(-1deg); z-index: 4; }
   #probe { left: 50%; top: 20vh; transform: translateX(-50%); font-size: 6vh; background: var(--tafel); border: .5vh solid var(--kreide); border-radius: 1.2vh; padding: 1vh 3vw; z-index: 5; }
   #probe.kreide { font-weight: 400; }
 </style>
@@ -97,6 +98,7 @@
   </div>
 
   <div id="kopplung" class="klar">Code am Handy: <b id="code"></b><span id="kStatus">getrennt</span></div>
+  <div id="sim" class="klar" hidden></div>
 </div>
 <div id="schnaps" hidden>
   <svg viewBox="0 0 120 150" fill="none" stroke="currentColor" stroke-width="5" stroke-linecap="round" stroke-linejoin="round"><path pathLength="1" d="M22 14 L98 12 L88 118 Q87 130 60 131 Q34 130 33 118 Z"/><path pathLength="1" d="M27 50 Q60 44 94 49"/><path pathLength="1" d="M42 70 Q46 96 52 108"/></svg>
@@ -107,10 +109,14 @@
 <script src="geraet.js"></script>
 <script src="peerjs.min.js"></script>
 <script src="verbindung.js"></script>
+<script src="logik.js"></script>
+<script src="spiel.js"></script>
 <script>
 const $ = (id) => document.getElementById(id);
 let probeZeit;
-$('code').textContent = koppelFernseher({
+const SIMULATION = new URLSearchParams(location.search).has('simulation');
+// Simulation: keine Kopplung, der echte Spielstand (localStorage) bleibt unberührt
+if (!SIMULATION) $('code').textContent = koppelFernseher({
   beiStatus: (an) => { $('kStatus').textContent = an ? 'verbunden' : 'getrennt'; $('kopplung').classList.toggle('ok', an); },
   beiNachricht: (d) => {
     if (d.typ === 'sicht') return neueSicht(d.sicht);
@@ -212,6 +218,27 @@ function neueSicht(d) {
   zeige(d);
 }
 document.body.onclick = () => vollbild(false);
+
+const VORNAMEN = ['Anna', 'Ben', 'Clara', 'David', 'Emma', 'Felix', 'Greta', 'Hans', 'Ida', 'Jonas', 'Karla', 'Lukas', 'Mia', 'Nico', 'Olga', 'Paul', 'Quirin', 'Rosa', 'Sven', 'Tina', 'Uwe', 'Vera', 'Willi', 'Xaver', 'Yvonne', 'Zoe', 'Bernd', 'Heike', 'Jörg', 'Lena'];
+function simulation() {
+  $('kopplung').hidden = true;
+  $('sim').hidden = false;
+  const daten = {};
+  const spiel = neuesSpiel({ getItem: (k) => daten[k] ?? null, setItem: (k, v) => (daten[k] = v), removeItem: (k) => delete daten[k] });
+  spiel.aktion('neueRunde', { art: 'hoch', teilnehmer: VORNAMEN.length, gewinner: 3 });
+  $('sim').textContent = 'SIMULATION · Person 0 von ' + VORNAMEN.length;
+  zeige(spiel.fernseherSicht());
+  let i = 0;
+  const takt = setInterval(() => {
+    if (i < VORNAMEN.length) {
+      const wuerfe = Array.from({ length: 1 + Math.floor(Math.random() * 4) }, zufallsWurf);
+      spiel.aktion('person', { name: VORNAMEN[i++], wuerfe });
+      $('sim').textContent = `SIMULATION · Person ${i} von ${VORNAMEN.length}`;
+    } else { spiel.aktion('beenden'); clearInterval(takt); }
+    zeige(spiel.fernseherSicht());
+  }, 3000);
+}
+if (SIMULATION) simulation();
 </script>
 </body>
 </html>
