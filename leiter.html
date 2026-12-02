@@ -23,11 +23,13 @@
   .reihe button.gewaehlt { background: #b3261e; color: #fff; }
   .vorschlaege { display: flex; gap: 6px; margin: 6px 0; }
   .vorschlaege button { flex: 1; padding: 16px 4px; font-size: 20px; overflow: hidden; text-overflow: ellipsis; }
-  .tasten { display: grid; grid-template-columns: repeat(7, 1fr); gap: 5px; margin-bottom: 10px; }
-  .tasten button { padding: 12px 0; font-size: 22px; background: #ddd; color: #222; }
-  .tasten .breit4 { grid-column: span 4; }
-  .tasten .breit3 { grid-column: span 3; }
-  .tasten .ok { background: #8a4b2a; color: #fff; }
+  .tasten { margin-bottom: 10px; }
+  .tastenreihe { display: flex; justify-content: center; gap: 4px; margin-bottom: 4px; }
+  .tastenreihe button { flex: 0 0 calc((100% - 36px) / 10); padding: 14px 0; font-size: 22px; background: #ddd; color: #222; }
+  .tastenreihe .breit2 { flex-basis: calc((100% - 36px) / 5 + 4px); }
+  .tastenreihe .breit7 { flex-basis: calc((100% - 36px) * .7 + 24px); }
+  .tastenreihe .breit3 { flex-basis: calc((100% - 36px) * .3 + 8px); }
+  .tastenreihe .ok { background: #8a4b2a; color: #fff; }
   .warnung { color: #b3261e; font-weight: bold; margin-top: 4px; }
   .fehler { background: #b3261e; color: #fff; padding: 10px; border-radius: 8px; margin-bottom: 12px; }
   .chips { display: flex; flex-wrap: wrap; gap: 6px; margin: 10px 0; min-height: 10px; }
@@ -245,20 +247,25 @@ function zeigeVorschlaege() {
     onclick: () => { setzeName(n); tastaturZu(); },
   })));
 }
-// Groß am Anfang und nach Leerzeichen oder Bindestrich, sonst klein. ß bleibt ß.
+// Groß am Anfang und nach Leerzeichen oder Bindestrich, sonst klein.
 function taste(z) {
   const t = $('name').value;
   const gross = !t || /[ -]$/.test(t);
-  setzeName(t + (z === 'ß' ? z : gross ? z.toUpperCase() : z.toLowerCase()));
+  setzeName(t + (gross ? z.toUpperCase() : z.toLowerCase()));
 }
 function neueTaste(text, klasse, onclick) {
   return Object.assign(document.createElement('button'), { textContent: text, className: klasse, onclick });
 }
+const buchstaben = (zeile) => [...zeile].map((z) => neueTaste(z, '', () => taste(z)));
+const tastenreihe = (tasten) => { const d = document.createElement('div'); d.className = 'tastenreihe'; d.append(...tasten); return d; };
 $('tasten').replaceChildren(
-  ...[...'ABCDEFGHIJKLMNOPQRSTUVWXYZÄÖÜß-'].map((z) => neueTaste(z, '', () => taste(z))),
-  neueTaste('⌫', 'breit4', () => setzeName($('name').value.slice(0, -1))),
-  neueTaste('Leertaste', 'breit4', () => { if (/[^ -]$/.test($('name').value)) taste(' '); }),
-  neueTaste('OK', 'breit3 ok', tastaturZu),
+  tastenreihe(buchstaben('QWERTZUIOP')),
+  tastenreihe(buchstaben('ASDFGHJKL')),
+  tastenreihe([...buchstaben('YXCVBNM-'), neueTaste('⌫', 'breit2', () => setzeName($('name').value.slice(0, -1)))]),
+  tastenreihe([
+    neueTaste('Leertaste', 'breit7', () => { if (/[^ -]$/.test($('name').value)) taste(' '); }),
+    neueTaste('OK', 'breit3 ok', tastaturZu),
+  ]),
 );
 $('name').onclick = tastaturAuf;
 $('name').oninput = () => { pruefeName(); zeigeVorschlaege(); }; // nur für eine angeschlossene Tastatur
