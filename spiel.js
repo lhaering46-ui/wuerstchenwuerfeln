@@ -1,4 +1,4 @@
-// Spielstand, Aktionen und Sichten. Läuft auf dem Handy; im Test mit einem Ersatz für localStorage.
+// Spielstand, Aktionen und Sichten. Läuft auf dem Laptop (Fernseher-Seite); im Test mit einem Ersatz für localStorage.
 // Im Browser müssen logik.js davor geladen sein.
 const logik = typeof module !== 'undefined' ? require('./logik') : { MIN, MAX, istSchnaps, rangliste, gewinnchance, platzChance };
 
@@ -9,7 +9,9 @@ const ganzzahl = (x, von, bis) => Number.isInteger(x) && x >= von && x <= bis;
 function neuesSpiel(speicher) {
   const { MIN, MAX, istSchnaps, rangliste, platzChance } = logik;
   // namen: Namensliste des Abends. vergessen: Nummer der Runde, deren Reihenfolge nicht mehr vorgeschlagen wird.
-  const leererStand = () => ({ runden: [], naechsteId: 1, namen: [], vergessen: null });
+  // erledigt: Nummern der Aktionen, die schon ausgeführt wurden (ein nach Verbindungsabbruch doppelt geschickter Eintrag zählt nur einmal)
+  const leererStand = () => ({ runden: [], naechsteId: 1, namen: [], vergessen: null, erledigt: [] });
+  const MERKEN = 500;
   let stand = leererStand();
   let defekt = null; // Meldung, wenn der gespeicherte Stand nicht lesbar ist. Dann wird nichts überschrieben.
   let chancenCache = null;
@@ -21,6 +23,7 @@ function neuesSpiel(speicher) {
       if (!Array.isArray(stand?.runden) || !Number.isInteger(stand.naechsteId)) throw new Error('falsche Form');
       // Alter Spielstand ohne Namensliste: aus den Runden füllen
       if (!Array.isArray(stand.namen)) stand.namen = [...new Set(stand.runden.flatMap((x) => x.personen.map((p) => p.name)))];
+      if (!Array.isArray(stand.erledigt)) stand.erledigt = [];
     } catch {
       stand = leererStand();
       defekt = `Der gespeicherte Spielstand ist beschädigt. Er wurde nicht angerührt. „Neuer Spielabend" sichert eine Kopie und fängt neu an.`;
@@ -92,12 +95,15 @@ function neuesSpiel(speicher) {
 
   return {
     // Wirft einen Fehler mit Text für den Spielleiter. Bei Fehler bleibt der Stand wie er war.
-    aktion(name, daten = {}) {
+    // id (optional): Nummer der Aktion. Eine schon erledigte Nummer wird übersprungen, ohne Fehler.
+    aktion(name, daten = {}, id = null) {
       if (defekt) throw new Error('Spielstand beschädigt, siehe Meldung oben');
       if (!Object.hasOwn(aktionen, name)) throw new Error('Unbekannte Aktion');
+      if (id !== null && stand.erledigt.includes(id)) return;
       const vorher = JSON.stringify(stand);
       try {
         aktionen[name](daten);
+        if (id !== null) stand.erledigt = [...stand.erledigt, id].slice(-MERKEN);
         speicher.setItem(SPIELSTAND, JSON.stringify(stand));
       } catch (e) {
         stand = JSON.parse(vorher);

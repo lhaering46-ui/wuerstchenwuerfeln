@@ -46,7 +46,7 @@ function koppelFernseher({ beiStatus, beiNachricht }) {
 }
 
 // Handy: verbinden(code) startet das Wählen, senden(daten) schickt an den Fernseher.
-function koppelHandy({ beiStatus }) {
+function koppelHandy({ beiStatus, beiNachricht }) {
   let code = null, peer = null, verbindung = null, offen = false, zuletzt = 0, versuchSeit = 0, timer = null;
 
   function ende() { // alles wegwerfen, später neu versuchen
@@ -64,7 +64,7 @@ function koppelHandy({ beiStatus }) {
     p.on('open', () => {
       const v = (verbindung = p.connect(VORSATZ + code, { reliable: true }));
       v.on('open', () => { offen = true; zuletzt = Date.now(); beiStatus(true); });
-      v.on('data', (d) => { if (d.typ === 'pong') zuletzt = Date.now(); });
+      v.on('data', (d) => { zuletzt = Date.now(); if (d.typ !== 'pong') beiNachricht?.(d); });
       v.on('close', () => verbindung === v && ende()); // alte Verbindungen dürfen die neue nicht beenden
     });
   }

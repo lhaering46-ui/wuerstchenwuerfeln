@@ -2,10 +2,10 @@
 <html lang="de">
 <head>
 <meta charset="utf-8">
-<script src="aktuell.js?v=20261202140331"></script>
+<script src="aktuell.js?v=20261202141509"></script>
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>Würstchenwürfeln – Spielleiter</title>
-<link rel="stylesheet" href="stil.css?v=20261202140331">
+<link rel="stylesheet" href="stil.css?v=20261202141509">
 <style>
   * { box-sizing: border-box; }
   body { font-family: Klar, sans-serif; font-weight: 500; margin: 0; padding: 12px; background: var(--papier); color: var(--tinte); font-size: 18px; }
@@ -87,6 +87,7 @@
   <button id="vollbild" class="zweit" style="flex:1 1 auto;padding-left:8px;padding-right:8px;font-size:16px" onclick="vollbild(true)">Vollbild</button>
 </div>
 <div id="fehler" class="fehler" hidden></div>
+<div id="wartet" class="warnung" hidden></div>
 <p id="keineRunde" class="info" data-seite="3 4 5" hidden>Keine Runde. Neue Runde auf Seite 1.</p>
 
 <details id="kopplung" data-seite="1" open>
@@ -178,25 +179,88 @@
   <div id="tasten" class="tasten"></div>
 </div>
 
-<script src="geraet.js?v=20261202140331"></script>
-<script src="peerjs.min.js?v=20261202140331"></script>
-<script src="verbindung.js?v=20261202140331"></script>
-<script src="logik.js?v=20261202140331"></script>
-<script src="spiel.js?v=20261202140331"></script>
-<script src="wuerfel.js?v=20261202140331"></script>
-<script src="namen.js?v=20261202140331"></script>
+<script src="geraet.js?v=20261202141509"></script>
+<script src="peerjs.min.js?v=20261202141509"></script>
+<script src="verbindung.js?v=20261202141509"></script>
+<script src="logik.js?v=20261202141509"></script>
+<script src="wuerfel.js?v=20261202141509"></script>
+<script src="namen.js?v=20261202141509"></script>
 <script>
 const $ = (id) => document.getElementById(id);
-const spiel = neuesSpiel(localStorage);
+// Der Laptop führt den Spielstand. Das Handy schickt Aktionen mit Nummer und zeigt, was der Laptop zurückschickt (`leiterSicht`).
+let online = false;
+let daten = null; // letzte leiterSicht vom Laptop (null: noch nichts gehört)
+try { daten = JSON.parse(localStorage.getItem('letzteSicht')); } catch { /* kein Zwischenstand */ }
+const antworten = new Map(); // Nummer -> Funktion, die auf die Antwort des Laptops wartet
+const SPERRE_OFFLINE = ['neuHoch', 'neuTief', 'speichern', 'beenden', 'neuerAbend', 'dazu', 'vergessen']; // gehen nur mit Verbindung
 const fernseher = koppelHandy({
   beiStatus: (an) => {
+    online = an;
     $('kStatus').textContent = an ? 'verbunden ✔' : 'getrennt, verbinde …';
     $('probe').disabled = !an;
     $('kopplung').open = !an; // verbunden: zu, getrennt: auf, damit man den Code sieht
-    if (an) sendeSicht(); // neuer oder wiederhergestellter Fernseher bekommt gleich den aktuellen Stand
+    if (an) schickeWartende();
+    zeigeSperre();
+  },
+  beiNachricht: (d) => {
+    if (d.typ === 'antwort') { antworten.get(d.id)?.(d); antworten.delete(d.id); }
+    else if (d.typ === 'leiter') {
+      daten = d.sicht;
+      localStorage.setItem('letzteSicht', JSON.stringify(daten)); // damit Seite 3 und 4 nach dem Neuladen ohne Verbindung gehen
+      zeige();
+    }
   },
 });
-const sendeSicht = () => fernseher.senden({ typ: 'sicht', sicht: spiel.fernseherSicht() });
+const neueId = () => Date.now().toString(36) + Math.random().toString(36).slice(2, 8);
+// Schickt eine Aktion und wartet auf die Antwort. Ergebnis: {} bei Erfolg, sonst { fehler, keineAntwort? }.
+function schicke(name, body, id = neueId()) {
+  return new Promise((fertig) => {
+    if (!online) return fertig({ fehler: 'Keine Verbindung zum Fernseher', keineAntwort: true });
+    const t = setTimeout(() => { antworten.delete(id); fertig({ fehler: 'Keine Antwort vom Fernseher', keineAntwort: true }); }, 5000);
+    antworten.set(id, (a) => { clearTimeout(t); fertig(a); });
+    fernseher.senden({ typ: 'aktion', id, name, daten: body });
+  });
+}
+// Warteschlange: Einträge von Personen, die der Laptop noch nicht bestätigt hat. Die Nummer macht eine Wiederholung ungefährlich.
+let wartend = [];
+try { wartend = JSON.parse(localStorage.getItem('warteschlange')) ?? []; } catch { /* leer */ }
+let schicktGerade = false;
+function speichereWartende() {
+  localStorage.setItem('warteschlange', JSON.stringify(wartend));
+  $('wartet').hidden = !wartend.length;
+  $('wartet').textContent = wartend.length === 1 ? '1 Eintrag wartet auf den Fernseher' : `${wartend.length} Einträge warten auf den Fernseher`;
+}
+async function schickeWartende() {
+  if (schicktGerade) return;
+  schicktGerade = true;
+  while (wartend.length && online) {
+    const e = wartend[0];
+    const a = await schicke('person', { name: e.name, wuerfe: e.wuerfe }, e.id);
+    if (a.keineAntwort) break; // später nochmal, gleiche Nummer
+    wartend.shift();
+    speichereWartende();
+    if (a.fehler) alert(`Eintrag von ${e.name} (${e.wuerfe.join(', ')}) wurde abgelehnt: ${a.fehler}\nBitte von Hand nachtragen, falls nötig.`);
+  }
+  schicktGerade = false;
+}
+// Person eintragen. Mit Verbindung gleich (Fehler bleiben auf dem Bildschirm), sonst in die Warteschlange.
+async function eintragen(name, wuerfeListe) {
+  const e = { id: neueId(), name, wuerfe: wuerfeListe };
+  if (online && !wartend.length) {
+    const a = await schicke('person', { name, wuerfe: wuerfeListe }, e.id);
+    if (!a.fehler) return true;
+    if (!a.keineAntwort) return zeigeFehler(a.fehler);
+  }
+  wartend.push(e); // offline oder keine Antwort: unklar, ob angekommen. Die Nummer verhindert, dass es doppelt zählt.
+  speichereWartende();
+  schickeWartende();
+  return true;
+}
+// Gesperrt ohne Verbindung: alles außer Eintragen (Seite 3 und 4)
+function zeigeSperre() {
+  SPERRE_OFFLINE.forEach((id) => { $(id).disabled = !online; });
+  document.querySelectorAll('#liste button, #personen button').forEach((b) => { b.disabled = !online; });
+}
 $('kCode').oninput = () => {
   const code = fernseher.verbinden($('kCode').value);
   if (code) localStorage.setItem('koppelCode', code);
@@ -204,24 +268,14 @@ $('kCode').oninput = () => {
 };
 $('probe').onclick = () => fernseher.senden({ typ: 'probe', text: 'Hallo vom Handy! ' + new Date().toLocaleTimeString('de') });
 if (localStorage.getItem('koppelCode')) { $('kCode').value = localStorage.getItem('koppelCode'); $('kCode').oninput(); }
-let daten = null;
 let wuerfe = []; // Würfe der Person, die gerade eingetragen wird
 
-// Führt die Aktion auf dem Handy aus, zeigt das Ergebnis und schickt es an den Fernseher.
-function aktion(name, body = {}) {
-  try {
-    spiel.aktion(name, body);
-  } catch (e) {
-    return zeigeFehler(e.message);
-  }
+// Schickt die Aktion an den Laptop. Die Anzeige ändert sich, wenn die neue Sicht ankommt.
+async function aktion(name, body = {}) {
+  const a = await schicke(name, body);
+  if (a.fehler) return zeigeFehler(a.fehler);
   $('fehler').hidden = true;
-  aktualisiere();
   return true;
-}
-function aktualisiere() {
-  daten = spiel.leiterSicht();
-  zeige();
-  sendeSicht();
 }
 function zeigeFehler(text) {
   $('fehler').textContent = text;
@@ -362,14 +416,17 @@ $('tasten').replaceChildren(
 $('name').onclick = () => tastaturAuf($('name'));
 $('nameNeu').onclick = () => tastaturAuf($('nameNeu'));
 $('name').oninput = () => { pruefeName(); zeigeVorschlaege(); }; // nur für eine angeschlossene Tastatur
-$('fertig').onclick = () => {
+$('fertig').onclick = async () => {
   if (wurf.teilVoll) weiterGehen(); // Fertig in der Pause: den vollen Teil nicht verlieren
   if (wurf.angefangen) return zeigeFehler('Wurf ist noch nicht fertig');
   const name = $('name').value.trim();
   if (!name) { zeigeSeite(3); return zeigeFehler('Bitte einen Namen eintragen'); }
   if (!wuerfe.length) return zeigeFehler('Bitte mindestens einen Wurf eintragen');
   if (!$('schonDran').hidden && !confirm(name + ' hat schon gewürfelt. Trotzdem eintragen?')) return;
-  if (aktion('person', { name, wuerfe })) {
+  $('fertig').disabled = true; // kein zweiter Tipp, solange die Antwort noch aussteht
+  const ok = await eintragen(name, wuerfe);
+  $('fertig').disabled = false;
+  if (ok) {
     wuerfe = [];
     zeigeWuerfe();
     setzeName('');
@@ -380,14 +437,14 @@ $('personName').onclick = () => zeigeSeite(3);
 
 // ---------- Namensliste ----------
 // Fehler stehen hier direkt in der Liste, die Meldung oben ist von unten nicht zu sehen.
-function listenAktion(name, body) {
-  const ok = aktion(name, body);
+async function listenAktion(name, body) {
+  const ok = await aktion(name, body);
   $('listeFehler').textContent = $('fehler').textContent;
   $('listeFehler').hidden = ok;
   $('fehler').hidden = true;
   return ok;
 }
-$('dazu').onclick = () => { if (listenAktion('nameDazu', { name: $('nameNeu').value })) $('nameNeu').value = ''; };
+$('dazu').onclick = async () => { if (await listenAktion('nameDazu', { name: $('nameNeu').value })) $('nameNeu').value = ''; };
 $('vergessen').onclick = () => confirm('Die Reihenfolge der letzten Runde vergessen? Es kommen dann keine Namen nach der Reihe mehr vor.') && listenAktion('reihenfolgeVergessen');
 
 // ---------- Runde ----------
@@ -396,12 +453,7 @@ $('neuHoch').onclick = () => neueRunde('hoch');
 $('neuTief').onclick = () => neueRunde('tief');
 $('speichern').onclick = () => aktion('einstellungen', { teilnehmer: zahl('eTeilnehmer'), gewinner: zahl('eGewinner') });
 $('beenden').onclick = () => confirm('Runde wirklich beenden? Danach kann niemand mehr eingetragen werden.') && aktion('beenden');
-$('neuerAbend').onclick = () => {
-  if (!confirm('Neuer Spielabend? Alle Runden und Ergebnisse auf diesem Handy werden gelöscht.')) return;
-  spiel.neuerAbend();
-  $('fehler').hidden = true;
-  aktualisiere();
-};
+$('neuerAbend').onclick = () => confirm('Neuer Spielabend? Alle Runden und Ergebnisse auf dem Laptop werden gelöscht.') && aktion('neuerAbend');
 
 // ---------- Anzeige ----------
 let lief = null; // lief zuletzt eine Runde? (null: noch nie angezeigt)
@@ -415,6 +467,8 @@ function zeigeSeite(n) {
 }
 document.querySelectorAll('#seiten button').forEach((b) => { b.onclick = () => zeigeSeite(Number(b.dataset.s)); });
 function zeige() {
+  $('keineRunde').textContent = daten ? 'Keine Runde. Neue Runde auf Seite 1.' : 'Warte auf den Fernseher …';
+  if (!daten) { $('keineRunde').hidden = false; return; }
   const r = daten.runde;
   const laeuft = r && !r.beendet;
   ['eintragen', 'wuerfelSeite', 'letzte', 'einstellungen'].forEach((id) => ($(id).hidden = !laeuft));
@@ -466,6 +520,7 @@ function zeige() {
     pruefeName();
     zeigeVorschlaege();
   }
+  zeigeSperre();
   if (daten.rangliste) {
     $('ergebnisTitel').replaceChildren(symbol('s-pokal'), ` Ergebnis Runde ${r.nr} (${r.art === 'hoch' ? 'Hoch' : 'Tief'})`);
     $('rangliste').replaceChildren(...daten.rangliste.map((e) => {
@@ -478,7 +533,10 @@ function zeige() {
 }
 
 zeigeWuerfe();
-aktualisiere();
+speichereWartende();
+zeigeSeite(1); // bis der Laptop antwortet (oder die gemerkte Sicht eine Runde zeigt)
+zeige();
+zeigeSperre();
 </script>
 </body>
 </html>

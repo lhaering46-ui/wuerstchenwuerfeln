@@ -2,10 +2,10 @@
 <html lang="de">
 <head>
 <meta charset="utf-8">
-<script src="aktuell.js?v=20261202140331"></script>
+<script src="aktuell.js?v=20261202141509"></script>
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>Würstchenwürfeln</title>
-<link rel="stylesheet" href="stil.css?v=20261202140331">
+<link rel="stylesheet" href="stil.css?v=20261202141509">
 <style>
   * { box-sizing: border-box; }
   html, body { margin: 0; height: 100%; }
@@ -139,27 +139,49 @@
 </div>
 <div id="probe" class="kreide" hidden></div>
 
-<script src="geraet.js?v=20261202140331"></script>
-<script src="peerjs.min.js?v=20261202140331"></script>
-<script src="verbindung.js?v=20261202140331"></script>
-<script src="logik.js?v=20261202140331"></script>
-<script src="spiel.js?v=20261202140331"></script>
+<script src="geraet.js?v=20261202141509"></script>
+<script src="peerjs.min.js?v=20261202141509"></script>
+<script src="verbindung.js?v=20261202141509"></script>
+<script src="logik.js?v=20261202141509"></script>
+<script src="spiel.js?v=20261202141509"></script>
 <script>
 const $ = (id) => document.getElementById(id);
 let probeZeit;
 const SIMULATION = new URLSearchParams(location.search).has('simulation');
-// Simulation: keine Kopplung, der echte Spielstand (localStorage) bleibt unberührt
-if (!SIMULATION) $('code').textContent = koppelFernseher({
-  beiStatus: (an) => { $('kStatus').textContent = an ? 'verbunden' : 'getrennt'; $('kopplung').classList.toggle('ok', an); },
-  beiNachricht: (d) => {
-    if (d.typ === 'sicht') return neueSicht(d.sicht);
-    if (d.typ !== 'probe') return;
-    $('probe').textContent = String(d.text).slice(0, 60);
-    $('probe').hidden = false;
-    clearTimeout(probeZeit);
-    probeZeit = setTimeout(() => ($('probe').hidden = true), 5000);
-  },
-}).code;
+// Der Laptop führt den Spielstand (localStorage), das Handy schickt nur Aktionen.
+// Simulation: keine Kopplung, der echte Spielstand bleibt unberührt.
+const spiel = SIMULATION ? null : neuesSpiel(localStorage);
+let kopplung = null;
+const sendeLeiter = () => kopplung.senden({ typ: 'leiter', sicht: spiel.leiterSicht() });
+// Aktion vom Handy ausführen, antworten, dann beide Anzeigen auffrischen. Die Nummer verhindert doppelte Einträge.
+function aktionVomHandy({ id, name, daten }) {
+  let fehler = null;
+  try {
+    if (typeof id !== 'string' || id.length > 60) throw new Error('Aktion ohne gültige Nummer');
+    if (name === 'neuerAbend') spiel.neuerAbend(); else spiel.aktion(name, daten ?? {}, id);
+  } catch (e) { fehler = e.message; }
+  kopplung.senden({ typ: 'antwort', id, fehler });
+  neueSicht(spiel.fernseherSicht());
+  sendeLeiter();
+}
+if (!SIMULATION) {
+  kopplung = koppelFernseher({
+    beiStatus: (an) => {
+      $('kStatus').textContent = an ? 'verbunden' : 'getrennt';
+      $('kopplung').classList.toggle('ok', an);
+      if (an) sendeLeiter(); // das Handy bekommt gleich den aktuellen Stand
+    },
+    beiNachricht: (d) => {
+      if (d.typ === 'aktion') return aktionVomHandy(d);
+      if (d.typ !== 'probe') return;
+      $('probe').textContent = String(d.text).slice(0, 60);
+      $('probe').hidden = false;
+      clearTimeout(probeZeit);
+      probeZeit = setTimeout(() => ($('probe').hidden = true), 5000);
+    },
+  });
+  $('code').textContent = kopplung.code;
+}
 for (let p = 0; p <= 100; p += 10) $('raster').insertAdjacentHTML('beforeend', `<div class="linie${p ? '' : ' null'}" style="bottom:${p}%"><span>${p} %</span></div>`);
 const spalten = new Map(); // gleiche Elemente wiederverwenden, damit die Säulen wachsen statt springen
 let schnapsBisher = null;
@@ -304,6 +326,7 @@ function starte(personen, gewinner, mehr) {
   }, 3000);
 }
 if (SIMULATION) simulation();
+else neueSicht(spiel.fernseherSicht()); // nach dem Neuladen ist der Stand sofort wieder da
 </script>
 </body>
 </html>

@@ -202,3 +202,41 @@ test('Alter Spielstand ohne Namensliste: Namen kommen aus den Runden', () => {
   s.aktion('nameWeg', { name: 'Ben' });
   assert.deepStrictEqual(s.leiterSicht().namen, ['Eva']);
 });
+
+test('Aktion mit Nummer: doppelt geschickt zählt nur einmal, auch nach Neuladen', () => {
+  const sp = speicher();
+  let s = neuesSpiel(sp);
+  runde(s);
+  s.aktion('person', { name: 'Anna', wuerfe: [40] }, 'h1-1');
+  s.aktion('person', { name: 'Anna', wuerfe: [40] }, 'h1-1'); // Wiederholung nach Verbindungsabbruch
+  assert.strictEqual(s.leiterSicht().runde.personen.length, 1);
+  s = neuesSpiel(sp); // Laptop neu geladen
+  s.aktion('person', { name: 'Anna', wuerfe: [40] }, 'h1-1');
+  assert.strictEqual(s.leiterSicht().runde.personen.length, 1);
+  s.aktion('person', { name: 'Ben', wuerfe: [30] }, 'h1-2'); // neue Nummer zählt
+  assert.strictEqual(s.leiterSicht().runde.personen.length, 2);
+});
+
+test('Aktion mit Nummer: Fehlschlag wird nicht gemerkt, alte Stände ohne erledigt laden', () => {
+  const sp = speicher();
+  const s = neuesSpiel(sp);
+  assert.throws(() => s.aktion('person', { name: 'Anna', wuerfe: [40] }, 'x1'), /keine Runde/); // noch keine Runde
+  runde(s);
+  s.aktion('person', { name: 'Anna', wuerfe: [40] }, 'x1'); // gleiche Nummer klappt jetzt, weil der Fehlschlag nicht zählte
+  assert.strictEqual(s.leiterSicht().runde.personen.length, 1);
+  const alt = JSON.parse(sp.getItem('spielstand'));
+  delete alt.erledigt;
+  const s2 = neuesSpiel(speicher({ spielstand: JSON.stringify(alt) }));
+  s2.aktion('person', { name: 'Ben', wuerfe: [30] }, 'y1');
+  assert.strictEqual(s2.leiterSicht().runde.personen.length, 2);
+});
+
+test('Neuer Abend leert die erledigten Nummern', () => {
+  const s = neuesSpiel(speicher());
+  runde(s);
+  s.aktion('person', { name: 'Anna', wuerfe: [40] }, 'n1');
+  s.neuerAbend();
+  runde(s);
+  s.aktion('person', { name: 'Anna', wuerfe: [40] }, 'n1');
+  assert.strictEqual(s.leiterSicht().runde.personen.length, 1);
+});
