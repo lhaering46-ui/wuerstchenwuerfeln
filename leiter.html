@@ -18,6 +18,9 @@
   button:disabled { opacity: .4; }
   .zeile { display: flex; gap: 8px; align-items: end; }
   .zeile > * { flex: 1; }
+  .reihe { display: flex; gap: 6px; margin-bottom: 6px; }
+  .reihe button { flex: 1; padding: 14px 0; font-size: 24px; background: #ddd; color: #222; }
+  .reihe button.gewaehlt { background: #b3261e; color: #fff; }
   .warnung { color: #b3261e; font-weight: bold; margin-top: 4px; }
   .fehler { background: #b3261e; color: #fff; padding: 10px; border-radius: 8px; margin-bottom: 12px; }
   .chips { display: flex; flex-wrap: wrap; gap: 6px; margin: 10px 0; min-height: 10px; }
@@ -58,13 +61,11 @@
   <input id="name" list="namen" autocomplete="off" autocapitalize="words">
   <datalist id="namen"></datalist>
   <div id="schonDran" class="warnung" hidden>Hat in dieser Runde schon gewürfelt!</div>
-  <div class="zeile">
-    <div>
-      <label for="summe">Summe des Wurfs (9–54)</label>
-      <input id="summe" type="number" inputmode="numeric" min="9" max="54">
-    </div>
-    <button id="plusWurf" class="zweit" style="flex:0 0 auto">+ Wurf</button>
+  <div class="zeile" style="align-items:center;margin-top:10px">
+    <h2 id="wurfTitel" style="margin:0"></h2>
+    <button id="zurueck" class="zweit" style="flex:0 0 auto">Zurück</button>
   </div>
+  <div id="wuerfel"></div>
   <div class="chips" id="chips"></div>
   <div class="preis" id="preis"></div>
   <button id="fertig" style="width:100%">Fertig</button>
@@ -115,6 +116,7 @@
 <script src="verbindung.js"></script>
 <script src="logik.js"></script>
 <script src="spiel.js"></script>
+<script src="wuerfel.js"></script>
 <script>
 const $ = (id) => document.getElementById(id);
 const spiel = neuesSpiel(localStorage);
@@ -161,16 +163,41 @@ const zahl = (id) => Number($(id).value);
 const euro = (n) => (n * 0.5).toFixed(2).replace('.', ',') + ' €';
 
 // ---------- Würfe der aktuellen Person ----------
-function wurfDazu() {
-  const s = zahl('summe');
-  if (!Number.isInteger(s) || s < 9 || s > 54) return zeigeFehler('Die Summe muss zwischen 9 und 54 liegen');
-  $('fehler').hidden = true;
-  wuerfe.push(s);
-  $('summe').value = '';
-  $('summe').focus();
-  zeigeWuerfe();
-  return true;
+const wurf = neuerWurf(); // der Wurf, dessen Würfel gerade angetippt werden
+let pause = null; // kurze Pause nach einem vollen Teil, damit man das Rot noch sieht
+
+$('wuerfel').replaceChildren(...[0, 1, 2].map((r) => {
+  const reihe = document.createElement('div');
+  reihe.className = 'reihe';
+  reihe.setAttribute('aria-label', 'Würfel ' + (r + 1));
+  for (let z = 1; z <= 6; z++) {
+    const b = document.createElement('button');
+    b.textContent = z;
+    b.onclick = () => {
+      $('fehler').hidden = true;
+      wurf.tippe(r, z);
+      clearTimeout(pause);
+      if (wurf.teilVoll) pause = setTimeout(weiterGehen, 700); // Tippt man um, startet die Pause neu
+      zeigeWurf();
+    };
+    reihe.append(b);
+  }
+  return reihe;
+}));
+function zeigeWurf() {
+  $('wurfTitel').textContent = `Wurf ${wuerfe.length + 1} · Teil ${wurf.teil} von 3`;
+  [...$('wuerfel').children].forEach((reihe, r) => [...reihe.children].forEach((b, i) => b.classList.toggle('gewaehlt', wurf.augen[r] === i + 1)));
+  $('zurueck').disabled = !wurf.angefangen;
 }
+// Schließt einen vollen Teil ab. Nach Teil 3 landet die Summe in der Liste der Würfe.
+function weiterGehen() {
+  clearTimeout(pause);
+  const summe = wurf.weiter();
+  if (summe !== null) { wuerfe.push(summe); zeigeWuerfe(); }
+  zeigeWurf();
+}
+$('zurueck').onclick = () => { clearTimeout(pause); wurf.zurueck(); zeigeWurf(); };
+
 function zeigeWuerfe() {
   $('chips').replaceChildren(...wuerfe.map((s, i) => {
     const chip = document.createElement('span');
@@ -184,17 +211,17 @@ function zeigeWuerfe() {
     return chip;
   }));
   $('preis').textContent = wuerfe.length ? `${wuerfe.length} Würfe = ${euro(wuerfe.length)}` : '';
+  zeigeWurf();
 }
 function pruefeName() {
   const n = $('name').value.trim().toLowerCase();
   $('schonDran').hidden = !n || !daten?.runde?.personen.some((p) => p.name.toLowerCase() === n);
 }
 
-$('plusWurf').onclick = wurfDazu;
-$('summe').onkeydown = (e) => { if (e.key === 'Enter') wurfDazu(); };
 $('name').oninput = pruefeName;
 $('fertig').onclick = () => {
-  if ($('summe').value && !wurfDazu()) return; // getippte, aber nicht hinzugefügte Summe nicht verlieren
+  if (wurf.teilVoll) weiterGehen(); // Fertig in der Pause: den vollen Teil nicht verlieren
+  if (wurf.angefangen) return zeigeFehler('Wurf ist noch nicht fertig');
   const name = $('name').value.trim();
   if (!name) return zeigeFehler('Bitte einen Namen eintragen');
   if (!wuerfe.length) return zeigeFehler('Bitte mindestens einen Wurf eintragen');
