@@ -1,6 +1,6 @@
 const test = require('node:test');
 const assert = require('node:assert');
-const { istSchnaps, rangliste, gewinnchance, platzChance } = require('./logik');
+const { istSchnaps, rangliste, platzChance } = require('./logik');
 
 const runde = (art, personen, teilnehmer = personen.length, gewinner = 3) => ({
   art, teilnehmer, gewinner,
@@ -19,23 +19,6 @@ test('Rangliste Hoch: höchste vorn, gleiche Summe gleicher Platz', () => {
 test('Rangliste Tief: niedrigste vorn', () => {
   const r = rangliste(runde('tief', [['Anna', 30], ['Ben', 12]]));
   assert.deepStrictEqual(r.map((e) => e.name), ['Ben', 'Anna']);
-});
-
-test('Niemand mehr offen: feste Gewinner 1, alle anderen 0', () => {
-  const c = gewinnchance(runde('hoch', [['A', 50], ['B', 40], ['C', 30, 45], ['D', 20], ['E', 10]], 5, 3));
-  const nach = Object.fromEntries(c.map((e) => [e.name, e.chance]));
-  assert.deepStrictEqual(nach, { A: 1, C: 1, B: 1, D: 0, E: 0 });
-});
-
-test('Gleichstand an der Grenze zählt als Gewinnerplatz', () => {
-  const c = gewinnchance(runde('tief', [['A', 10], ['B', 20], ['C', 20]], 3, 2));
-  assert.ok(c.every((e) => e.chance === 1));
-});
-
-test('Noch viele offen: Bestwert hat mehr Chance als schwacher Wurf', () => {
-  const c = gewinnchance(runde('hoch', [['Gut', 50], ['Schwach', 20]], 40, 3));
-  const nach = Object.fromEntries(c.map((e) => [e.name, e.chance]));
-  assert.ok(nach.Gut > 0.9 && nach.Schwach < 0.05, JSON.stringify(nach));
 });
 
 test('platzChance: auch wenn alle geschätzten Personen dran waren, fehlt noch eine (nie 100 % außer bei der besten möglichen Summe)', () => {

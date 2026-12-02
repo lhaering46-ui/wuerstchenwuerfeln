@@ -1,6 +1,6 @@
 // Spielstand, Aktionen und Sichten. Läuft auf dem Laptop (Fernseher-Seite); im Test mit einem Ersatz für localStorage.
 // Im Browser müssen logik.js davor geladen sein.
-const logik = typeof module !== 'undefined' ? require('./logik') : { MIN, MAX, istSchnaps, rangliste, gewinnchance, platzChance };
+const logik = typeof module !== 'undefined' ? require('./logik') : { MIN, MAX, istSchnaps, rangliste, platzChance };
 
 const SPIELSTAND = 'spielstand';
 const ganzzahl = (x, von, bis) => Number.isInteger(x) && x >= von && x <= bis;

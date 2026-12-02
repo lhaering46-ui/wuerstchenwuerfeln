@@ -2,10 +2,10 @@
 <html lang="de">
 <head>
 <meta charset="utf-8">
-<script src="aktuell.js?v=20261202143825"></script>
+<script src="aktuell.js?v=20261202145847"></script>
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>Würstchenwürfeln</title>
-<link rel="stylesheet" href="stil.css?v=20261202143825">
+<link rel="stylesheet" href="stil.css?v=20261202145847">
 <style>
   * { box-sizing: border-box; }
   html, body { margin: 0; height: 100%; }
@@ -87,8 +87,6 @@
   #auswahl button { font: inherit; width: 12vh; height: 12vh; padding: 0 0 1.2vh; color: var(--kreide); background: none; border: .55vh solid var(--kreide); border-radius: 1.3vh; font-size: 9vh; line-height: 1; cursor: pointer; }
   #auswahl button:active { background: #ffffff22; }
   #auswahl #start { width: auto; height: auto; margin-top: 3vh; padding: .5vh 4vw 1vh; font-size: 9vh; background: var(--rot); transform: rotate(1.5deg); }
-  #probe { left: 50%; top: 20vh; transform: translateX(-50%); font-size: 6vh; background: var(--tafel); border: .5vh solid var(--kreide); border-radius: 1.2vh; padding: 1vh 3vw; z-index: 5; }
-  #probe.kreide { font-weight: 400; }
 </style>
 </head>
 <body>
@@ -137,16 +135,14 @@
   <svg viewBox="0 0 120 150" fill="none" stroke="currentColor" stroke-width="5" stroke-linecap="round" stroke-linejoin="round"><path pathLength="1" d="M22 14 L98 12 L88 118 Q87 130 60 131 Q34 130 33 118 Z"/><path pathLength="1" d="M27 50 Q60 44 94 49"/><path pathLength="1" d="M42 70 Q46 96 52 108"/></svg>
   <div class="kreide">Schnaps!</div>
 </div>
-<div id="probe" class="kreide" hidden></div>
 
-<script src="geraet.js?v=20261202143825"></script>
-<script src="peerjs.min.js?v=20261202143825"></script>
-<script src="verbindung.js?v=20261202143825"></script>
-<script src="logik.js?v=20261202143825"></script>
-<script src="spiel.js?v=20261202143825"></script>
+<script src="geraet.js?v=20261202145847"></script>
+<script src="peerjs.min.js?v=20261202145847"></script>
+<script src="verbindung.js?v=20261202145847"></script>
+<script src="logik.js?v=20261202145847"></script>
+<script src="spiel.js?v=20261202145847"></script>
 <script>
 const $ = (id) => document.getElementById(id);
-let probeZeit;
 const SIMULATION = new URLSearchParams(location.search).has('simulation');
 // Der Laptop führt den Spielstand (localStorage), das Handy schickt nur Aktionen.
 // Simulation: keine Kopplung, der echte Spielstand bleibt unberührt.
@@ -172,12 +168,7 @@ if (!SIMULATION) {
       if (anzahl) sendeLeiter(); // die Handys bekommen gleich den aktuellen Stand
     },
     beiNachricht: (d, antworte) => {
-      if (d.typ === 'aktion') return aktionVomHandy(d, antworte);
-      if (d.typ !== 'probe') return;
-      $('probe').textContent = String(d.text).slice(0, 60);
-      $('probe').hidden = false;
-      clearTimeout(probeZeit);
-      probeZeit = setTimeout(() => ($('probe').hidden = true), 5000);
+      if (d.typ === 'aktion') aktionVomHandy(d, antworte);
     },
   });
   $('code').textContent = kopplung.code;

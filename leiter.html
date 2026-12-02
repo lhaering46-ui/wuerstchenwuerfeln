@@ -2,10 +2,10 @@
 <html lang="de">
 <head>
 <meta charset="utf-8">
-<script src="aktuell.js?v=20261202143825"></script>
+<script src="aktuell.js?v=20261202145847"></script>
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>Würstchenwürfeln – Spielleiter</title>
-<link rel="stylesheet" href="stil.css?v=20261202143825">
+<link rel="stylesheet" href="stil.css?v=20261202145847">
 <style>
   * { box-sizing: border-box; }
   body { font-family: Klar, sans-serif; font-weight: 500; margin: 0; padding: 12px; background: var(--papier); color: var(--tinte); font-size: 18px; }
@@ -83,10 +83,7 @@
 
 <details id="kopplung" data-seite="1" open>
   <summary>Fernseher: <span id="kStatus">nicht verbunden</span></summary>
-  <div class="zeile">
-    <input id="kCode" maxlength="4" autocapitalize="characters" autocomplete="off" placeholder="Code">
-    <button id="probe" class="zweit" disabled>Probe</button>
-  </div>
+  <input id="kCode" maxlength="4" autocapitalize="characters" autocomplete="off" placeholder="Code">
 </details>
 
 <!-- Laufende Runde, Seite 3: Name -->
@@ -165,12 +162,12 @@
   <ul id="liste"></ul>
 </details>
 
-<script src="geraet.js?v=20261202143825"></script>
-<script src="peerjs.min.js?v=20261202143825"></script>
-<script src="verbindung.js?v=20261202143825"></script>
-<script src="logik.js?v=20261202143825"></script>
-<script src="wuerfel.js?v=20261202143825"></script>
-<script src="namen.js?v=20261202143825"></script>
+<script src="geraet.js?v=20261202145847"></script>
+<script src="peerjs.min.js?v=20261202145847"></script>
+<script src="verbindung.js?v=20261202145847"></script>
+<script src="logik.js?v=20261202145847"></script>
+<script src="wuerfel.js?v=20261202145847"></script>
+<script src="namen.js?v=20261202145847"></script>
 <script>
 const $ = (id) => document.getElementById(id);
 const WEITERES = new URLSearchParams(location.search).has('weiteres');
@@ -185,7 +182,6 @@ const fernseher = koppelHandy({
   beiStatus: (an) => {
     online = an;
     $('kStatus').textContent = an ? 'verbunden ✔' : 'getrennt, verbinde …';
-    $('probe').disabled = !an;
     $('kopplung').open = !an; // verbunden: zu, getrennt: auf, damit man den Code sieht
     if (an) schickeWartende();
     zeigeSperre();
@@ -254,7 +250,6 @@ $('kCode').oninput = () => {
   if (code) localStorage.setItem('koppelCode', code);
   $('kStatus').textContent = code ? 'verbinde …' : 'nicht verbunden';
 };
-$('probe').onclick = () => fernseher.senden({ typ: 'probe', text: 'Hallo vom Handy! ' + new Date().toLocaleTimeString('de') });
 if (localStorage.getItem('koppelCode')) { $('kCode').value = localStorage.getItem('koppelCode'); $('kCode').oninput(); }
 let wuerfe = []; // Würfe der Person, die gerade eingetragen wird
 
