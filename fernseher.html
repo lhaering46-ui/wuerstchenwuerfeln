@@ -28,7 +28,13 @@
   #untertitel svg { height: 7vh; }
 
   /* Säulen: Namen stehen in der Säule von unten nach oben. Ist die Säule zu kurz, steht der Name darüber. */
-  #saeulen { left: 3.6vw; right: 3.6vw; top: 20%; bottom: 8%; display: flex; align-items: flex-end; border-bottom: .55vh solid #d8d4c6; border-radius: .3vh; container-type: inline-size; }
+  #saeulen, #raster { left: 7vw; right: 3.6vw; top: 20%; bottom: 8%; border-bottom: .55vh solid #d8d4c6; }
+  #saeulen { display: flex; align-items: flex-end; border-radius: .3vh; container-type: inline-size; }
+  /* Raster hinter den Säulen: gleicher Rand unten, damit 0 % und 100 % genau zu den Säulen passen */
+  #raster { border-bottom-color: transparent; }
+  .linie { position: absolute; left: 0; right: 0; border-top: .25vh dashed #d8d4c64d; }
+  .linie.null { border-top-color: transparent; }
+  .linie span { position: absolute; right: calc(100% + .8vw); top: 0; transform: translateY(-50%); font-size: 2.6vh; color: #b9b5a8; white-space: nowrap; }
   .s { --breite: calc(100cqw / max(var(--n), 10)); width: var(--breite); height: 100%; display: flex; align-items: flex-end; justify-content: center; font-size: min(4.6vh, calc(var(--breite) * .5)); }
   .saeule { position: relative; width: 82%; height: 0; min-height: .6vh; transition: height 1.2s ease; }
   .kr { position: absolute; inset: 0; background: var(--kreide); border-radius: 1.3vh .9vh .4vh .4vh / 1.1vh 1.5vh .4vh .4vh; filter: url(#kreidefilter); opacity: .94; }
@@ -98,6 +104,7 @@
   </div>
   <h2 id="untertitel" class="kreide" hidden></h2>
 
+  <div id="raster" class="klar" hidden></div>
   <div id="saeulen" style="--n:10" hidden></div>
   <div id="rangliste" class="klar" hidden></div>
   <div id="warten">
@@ -141,6 +148,7 @@ if (!SIMULATION) $('code').textContent = koppelFernseher({
     probeZeit = setTimeout(() => ($('probe').hidden = true), 5000);
   },
 }).code;
+for (let p = 0; p <= 100; p += 10) $('raster').insertAdjacentHTML('beforeend', `<div class="linie${p ? '' : ' null'}" style="bottom:${p}%"><span>${p} %</span></div>`);
 const spalten = new Map(); // gleiche Elemente wiederverwenden, damit die Säulen wachsen statt springen
 let schnapsBisher = null;
 
@@ -191,6 +199,7 @@ function zeige(d) {
   $('titel').hidden = $('unter').hidden = $('art').hidden = $('untertitel').hidden = !r;
   $('zahlen').hidden = !laeuft;
   $('saeulen').hidden = !laeuft;
+  $('raster').hidden = !laeuft || !d.chancen.length; // nur wenn Säulen da sind
   $('rangliste').hidden = !r || !r.beendet;
   if (!r) return;
 
