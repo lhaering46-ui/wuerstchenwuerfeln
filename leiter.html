@@ -2,10 +2,10 @@
 <html lang="de">
 <head>
 <meta charset="utf-8">
-<script src="aktuell.js?v=20261202142256"></script>
+<script src="aktuell.js?v=20261202142557"></script>
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>Würstchenwürfeln – Spielleiter</title>
-<link rel="stylesheet" href="stil.css?v=20261202142256">
+<link rel="stylesheet" href="stil.css?v=20261202142557">
 <style>
   * { box-sizing: border-box; }
   body { font-family: Klar, sans-serif; font-weight: 500; margin: 0; padding: 12px; background: var(--papier); color: var(--tinte); font-size: 18px; }
@@ -65,6 +65,9 @@
   body[data-seite="1"] [data-seite]:not([data-seite~="1"]), body[data-seite="2"] [data-seite]:not([data-seite~="2"]),
   body[data-seite="3"] [data-seite]:not([data-seite~="3"]), body[data-seite="4"] [data-seite]:not([data-seite~="4"]),
   body[data-seite="5"] [data-seite]:not([data-seite~="5"]) { display: none; }
+  /* Weiteres Handy (?weiteres): nur Seite 1 (Verbinden), 3 und 4. Das ist keine Sperre, der Laptop lehnt nichts ab. */
+  body.weiteres #seiten button[data-s="2"], body.weiteres #seiten button[data-s="5"],
+  body.weiteres #einstellungen, body.weiteres #ergebnis, body.weiteres #defekt, body.weiteres #neu, body.weiteres #abend { display: none; }
   #seiten { display: flex; gap: 4px; flex: 0 0 auto; }
   #seiten button { width: 34px; padding: 13px 0 11px; font-size: 18px; background: #e3d4ae; color: var(--tinte); border-bottom-color: #b99a66; }
   #seiten button.aktiv { background: var(--holz-dunkel); color: var(--kreide); border-bottom-color: #1f140b; }
@@ -179,14 +182,16 @@
   <div id="tasten" class="tasten"></div>
 </div>
 
-<script src="geraet.js?v=20261202142256"></script>
-<script src="peerjs.min.js?v=20261202142256"></script>
-<script src="verbindung.js?v=20261202142256"></script>
-<script src="logik.js?v=20261202142256"></script>
-<script src="wuerfel.js?v=20261202142256"></script>
-<script src="namen.js?v=20261202142256"></script>
+<script src="geraet.js?v=20261202142557"></script>
+<script src="peerjs.min.js?v=20261202142557"></script>
+<script src="verbindung.js?v=20261202142557"></script>
+<script src="logik.js?v=20261202142557"></script>
+<script src="wuerfel.js?v=20261202142557"></script>
+<script src="namen.js?v=20261202142557"></script>
 <script>
 const $ = (id) => document.getElementById(id);
+const WEITERES = new URLSearchParams(location.search).has('weiteres');
+document.body.classList.toggle('weiteres', WEITERES);
 // Der Laptop führt den Spielstand. Das Handy schickt Aktionen mit Nummer und zeigt, was der Laptop zurückschickt (`leiterSicht`).
 let online = false;
 let daten = null; // letzte leiterSicht vom Laptop (null: noch nichts gehört)
@@ -467,7 +472,7 @@ function zeigeSeite(n) {
 }
 document.querySelectorAll('#seiten button').forEach((b) => { b.onclick = () => zeigeSeite(Number(b.dataset.s)); });
 function zeige() {
-  $('keineRunde').textContent = daten ? 'Keine Runde. Neue Runde auf Seite 1.' : 'Warte auf den Fernseher …';
+  $('keineRunde').textContent = !daten ? 'Warte auf den Fernseher …' : WEITERES ? 'Keine Runde. Das erste Handy startet sie.' : 'Keine Runde. Neue Runde auf Seite 1.';
   if (!daten) { $('keineRunde').hidden = false; return; }
   const r = daten.runde;
   const laeuft = r && !r.beendet;
