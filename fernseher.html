@@ -4,64 +4,105 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>Würstchenwürfeln</title>
+<link rel="stylesheet" href="stil.css">
 <style>
   * { box-sizing: border-box; }
   html, body { margin: 0; height: 100%; }
-  body { font-family: system-ui, sans-serif; background: radial-gradient(circle at top, #3b2116, #140b07); color: #fbeedd; font-size: 2vw; overflow: hidden; cursor: pointer; }
-  main { padding: 3vh 5vw; height: 100%; display: flex; flex-direction: column; }
-  header { display: flex; align-items: center; gap: 2vw; }
-  h1 { font-size: 8vh; margin: 0; }
-  .art { font-size: 8vh; font-weight: 900; padding: .05em .5em; border-radius: .3em; }
-  .art.hoch { background: #c0392b; }
-  .art.tief { background: #2471a3; }
-  .zahlen { display: flex; gap: 5vw; margin: 2vh 0 3vh; font-size: 3.5vh; color: #e8c9a6; }
-  .zahlen b { font-size: 6vh; color: #fff; margin-right: .3em; }
-  h2 { font-size: 4vh; margin: 0 0 1.5vh; color: #e8c9a6; font-weight: 600; }
-  /* 10 Reihen müssen auf den Bildschirm passen, darum Höhen in vh */
-  #balken { display: flex; flex-direction: column; gap: 1vh; flex: 1; }
-  .reihe { display: grid; grid-template-columns: 22vw 1fr; align-items: center; gap: 1.5vw; }
-  .reihe .name { font-size: 4vh; line-height: 1.1; text-align: right; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
-  .reihe .bahn { height: 3.6vh; background: #ffffff14; border-radius: 1vh; overflow: hidden; }
-  .reihe .fuell { height: 100%; min-width: .6vw; border-radius: 1vh; background: linear-gradient(90deg, #e67e22, #f9d71c); transition: width 1.2s ease; }
-  .leer { font-size: 3vw; color: #e8c9a6; margin-top: 10vh; text-align: center; }
-  /* Siegerehrung */
-  #rangliste { display: grid; grid-auto-flow: column; grid-template-rows: repeat(8, auto); gap: 1vh 4vw; }
-  .platz { display: grid; grid-template-columns: 4vw 1fr 5vw; gap: 1vw; font-size: 2.6vw; padding: .4vh 1vw; border-radius: .8vh; opacity: 0; animation: rein .6s forwards; }
-  .platz.gewinner { background: #f9d71c; color: #3b2116; font-weight: 800; font-size: 3vw; }
+  body { background: var(--holz); color: var(--kreide); overflow: hidden; cursor: pointer; font-family: Klar, sans-serif; font-weight: 700; }
+  /* Alles in vh und vw, damit viele Säulen auf jeden Fernseher passen */
+  #holz { position: fixed; inset: 0; background: var(--holz); filter: url(#holzfilter); }
+  #tafel { position: fixed; inset: 4.3vh; background: var(--tafel); box-shadow: inset 0 0 0 .55vh var(--holz-dunkel); overflow: hidden; }
+  #tafel::before { content: ""; position: absolute; inset: 0; background: #fff; opacity: .07; filter: url(#staubfilter); pointer-events: none; }
+  #tafel > * { position: absolute; }
+
+  h1 { left: 3.6vw; top: 1.3vh; margin: 0; font-size: 9.3vh; font-weight: 400; color: var(--gelb); transform: rotate(-1.5deg); white-space: nowrap; }
+  #unter { left: 4vw; top: 11.7vh; width: 22vw; height: .85vh; background: var(--gelb); border-radius: .5vh; transform: rotate(-.8deg); opacity: .85; }
+  #art { right: 3.6vw; top: 2.2vh; display: flex; align-items: center; gap: 1.2vw; padding: .5vh 2.3vw; font-size: 9.3vh; border: .55vh solid var(--kreide); border-radius: 1.3vh; transform: rotate(2deg); line-height: 1.2; }
+  #art.hoch { background: var(--rot); }
+  #art.tief { background: var(--holz); }
+  #art svg { height: 7vh; }
+  #zahlen { left: 31vw; top: 3.1vh; display: flex; gap: 3.6vw; font-size: 3.9vh; color: #d8d4c6; }
+  #zahlen b { font-size: 6.5vh; color: var(--kreide); margin-right: .8vw; }
+  #untertitel { left: 31vw; top: 11.9vh; margin: 0; font-size: 4.6vh; font-weight: 400; color: #d8d4c6; display: flex; align-items: center; gap: 1vw; }
+  #untertitel.ehrung { color: var(--gelb); font-size: 6vh; top: 8.5vh; }
+  #untertitel svg { height: 7vh; }
+
+  /* Säulen: Namen stehen in der Säule von unten nach oben. Ist die Säule zu kurz, steht der Name darüber. */
+  #saeulen { left: 3.6vw; right: 3.6vw; top: 20%; bottom: 8%; display: flex; align-items: flex-end; border-bottom: .55vh solid #d8d4c6; border-radius: .3vh; container-type: inline-size; }
+  .s { --breite: calc(100cqw / max(var(--n), 10)); width: var(--breite); height: 100%; display: flex; align-items: flex-end; justify-content: center; font-size: min(4.6vh, calc(var(--breite) * .5)); }
+  .saeule { position: relative; width: 82%; height: 0; min-height: .6vh; transition: height 1.2s ease; }
+  .kr { position: absolute; inset: 0; background: var(--kreide); border-radius: 1.3vh .9vh .4vh .4vh / 1.1vh 1.5vh .4vh .4vh; filter: url(#kreidefilter); opacity: .94; }
+  .g .kr { background: var(--gelb); }
+  .name { position: absolute; left: 50%; width: 1.1em; margin-left: -.55em; line-height: 1.1; writing-mode: vertical-rl; transform: rotate(180deg); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; color: var(--tafel); top: 0; bottom: 0; padding-inline-start: 1vh; }
+  .name.aussen { top: auto; bottom: 100%; height: auto; max-height: 55vh; color: var(--kreide); padding: .6vh 0 0; }
+  .g .name.aussen { color: var(--gelb); }
+
+  #warten { left: 0; right: 0; top: 0; bottom: 0; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 3vh; }
+  #warten .kreide { font-size: 12vh; color: var(--gelb); transform: rotate(-1deg); }
+  #warten svg { height: 20vh; color: var(--kreide); }
+  .leer { left: 0; right: 0; top: 45%; text-align: center; font-size: 8vh; color: #d8d4c6; }
+
+  /* Siegerehrung: Zeilen erscheinen, als würden sie von links nach rechts an die Tafel geschrieben */
+  #rangliste { left: 3.6vw; right: 3.6vw; top: 24%; bottom: 5%; display: grid; grid-auto-flow: column; grid-template-rows: repeat(8, 1fr); gap: 0 4vw; }
+  .platz { display: grid; grid-template-columns: 5vw 1fr 6vw; gap: 1vw; align-items: center; font-size: 5vh; padding: 0 1vw; border-bottom: .3vh solid #ffffff22; clip-path: inset(0 100% 0 0); animation: schreiben .7s ease-out forwards; }
+  .platz.gewinner { color: var(--gelb); font-size: 5.8vh; border-bottom: .5vh solid var(--gelb); border-radius: .3vh; }
   .platz .summe { text-align: right; }
-  @keyframes rein { from { opacity: 0; transform: translateY(2vh); } to { opacity: 1; transform: none; } }
-  /* Schnaps */
-  #schnaps { position: fixed; inset: 0; display: flex; align-items: center; justify-content: center; background: #000a; font-size: 14vw; font-weight: 900; color: #f9d71c; text-shadow: 0 0 4vw #e67e22; }
+  @keyframes schreiben { to { clip-path: inset(0); } }
+
+  /* Schnaps: Glas wird mit Kreide gezeichnet */
+  #schnaps { position: fixed; inset: 0; display: flex; align-items: center; justify-content: center; gap: 4vw; background: #000e; color: var(--gelb); }
+  #schnaps svg { height: 50vh; }
+  #schnaps path { stroke-dasharray: 1; stroke-dashoffset: 1; }
+  #schnaps .kreide { font-size: 22vh; transform: rotate(-3deg); }
   #schnaps.an { animation: schnaps 4s forwards; }
-  @keyframes schnaps { 0% { opacity: 0; transform: scale(.3) rotate(-10deg); } 12% { opacity: 1; transform: scale(1.1) rotate(3deg); } 20% { transform: scale(1); } 85% { opacity: 1; } 100% { opacity: 0; } }
-  #kopplung { position: fixed; bottom: 1vh; left: 1vw; font-size: 1.4vw; color: #f0d9b5; }
-  #kopplung b { font-size: 4vw; letter-spacing: .3vw; color: #f9d71c; }
-  #kopplung.ok { color: #9be39b; }
-  #probe { position: fixed; top: 3vh; left: 50%; transform: translateX(-50%); font-size: 4vw; background: #000b; padding: 1vh 3vw; border-radius: 2vh; }
-  [hidden] { display: none !important; }
+  #schnaps.an path { animation: zeichnen 1.1s ease-out .15s forwards; }
+  @keyframes zeichnen { to { stroke-dashoffset: 0; } }
+  @keyframes schnaps { 0% { opacity: 0; } 8% { opacity: 1; } 88% { opacity: 1; } 100% { opacity: 0; } }
+
+  #kopplung { right: 1.6vw; bottom: .9vh; display: flex; gap: .8vw; align-items: baseline; font-size: 1.9vh; color: #b9b5a8; }
+  #kopplung b { font-size: 2.8vh; letter-spacing: .25vw; color: var(--gelb); }
+  #kopplung.ok #kStatus { color: #b9b5a8; }
+  #kopplung:not(.ok) #kStatus { color: #e8806f; }
+  #probe { left: 50%; top: 20vh; transform: translateX(-50%); font-size: 6vh; background: var(--tafel); border: .5vh solid var(--kreide); border-radius: 1.2vh; padding: 1vh 3vw; z-index: 5; }
+  #probe.kreide { font-weight: 400; }
 </style>
 </head>
 <body>
-<main>
-  <header><h1 id="titel">🌭🎲 Würstchenwürfeln</h1><span id="art" class="art" hidden></span></header>
-  <div id="laeuft" hidden>
-    <div class="zahlen">
-      <div><b id="wuerfe">0</b>Würfe</div>
-      <div><b id="offen">0</b>Spieler noch offen (ca.)</div>
-    </div>
-    <h2>Chance auf einen Gewinnerplatz</h2>
-  </div>
-  <div id="balken"></div>
-  <div id="ehrung" hidden>
-    <h2 style="font-size:3.5vw; color:#f9d71c">🏆 Siegerehrung</h2>
-    <div id="rangliste"></div>
-  </div>
-  <div id="warten" class="leer">Gleich geht's los!</div>
-</main>
-<div id="schnaps" hidden>🥃 SCHNAPS!</div>
+<svg width="0" height="0" style="position:absolute" aria-hidden="true"><defs>
+  <filter id="holzfilter"><feTurbulence type="fractalNoise" baseFrequency="0.004 0.12" numOctaves="3" seed="4"/><feColorMatrix values="0 0 0 0 .25  0 0 0 0 .15  0 0 0 0 .07  0 0 0 1.6 -.35"/><feComposite in2="SourceGraphic" operator="over"/></filter>
+  <filter id="staubfilter"><feTurbulence type="fractalNoise" baseFrequency="0.012 0.02" numOctaves="2" seed="9"/><feColorMatrix values="0 0 0 0 1 0 0 0 0 1 0 0 0 0 1 0 0 0 1.2 -.35"/></filter>
+  <filter id="kreidefilter"><feTurbulence type="fractalNoise" baseFrequency="0.9" numOctaves="2" seed="2" result="n"/><feDisplacementMap in="SourceGraphic" in2="n" scale="8"/><feComponentTransfer><feFuncA type="discrete" tableValues="0 .75 1 1"/></feComponentTransfer></filter>
+  <!-- Gezeichnete Symbole, leicht schief wie von Hand -->
+  <symbol id="s-wuerfel" viewBox="0 0 100 100"><g fill="none" stroke="currentColor" stroke-width="5" stroke-linecap="round" stroke-linejoin="round"><path d="M14 20 Q13 12 22 12 L78 13 Q88 12 87 22 L86 79 Q87 88 78 88 L21 87 Q12 88 13 79 Z"/></g><g fill="currentColor"><circle cx="30" cy="30" r="6"/><circle cx="70" cy="29" r="6"/><circle cx="50" cy="50" r="6"/><circle cx="31" cy="70" r="6"/><circle cx="69" cy="71" r="6"/></g></symbol>
+  <symbol id="s-hoch" viewBox="0 0 60 80"><path d="M31 76 Q30 46 31 10 M10 32 L31 8 L52 31" fill="none" stroke="currentColor" stroke-width="8" stroke-linecap="round" stroke-linejoin="round"/></symbol>
+  <symbol id="s-tief" viewBox="0 0 60 80"><path d="M29 4 Q30 34 29 70 M8 48 L29 72 L50 49" fill="none" stroke="currentColor" stroke-width="8" stroke-linecap="round" stroke-linejoin="round"/></symbol>
+  <symbol id="s-pokal" viewBox="0 0 120 120"><g fill="none" stroke="currentColor" stroke-width="6" stroke-linecap="round" stroke-linejoin="round"><path d="M32 12 L90 11 Q88 58 61 68 Q34 58 32 12 Z"/><path d="M32 22 Q8 22 12 40 Q17 54 38 55"/><path d="M90 21 Q114 21 109 39 Q104 53 83 54"/><path d="M61 68 L60 96"/><path d="M38 108 L84 107"/><path d="M44 97 L78 96"/></g></symbol>
+</defs></svg>
 
-<div id="kopplung">Code am Handy eingeben:<br><b id="code"></b><div id="kStatus">getrennt</div></div>
-<div id="probe" hidden></div>
+<div id="holz"></div>
+<div id="tafel">
+  <h1 id="titel" class="kreide" hidden></h1><div id="unter" hidden></div>
+  <div id="art" class="kreide" hidden></div>
+  <div id="zahlen" hidden>
+    <div><b id="wuerfe">0</b>Würfe</div>
+    <div><b id="offen">0</b>Spieler noch offen (ca.)</div>
+  </div>
+  <h2 id="untertitel" class="kreide" hidden></h2>
+
+  <div id="saeulen" style="--n:10" hidden></div>
+  <div id="rangliste" class="klar" hidden></div>
+  <div id="warten">
+    <svg viewBox="0 0 100 100"><use href="#s-wuerfel"/></svg>
+    <div class="kreide">Würstchenwürfeln</div>
+  </div>
+
+  <div id="kopplung" class="klar">Code am Handy: <b id="code"></b><span id="kStatus">getrennt</span></div>
+</div>
+<div id="schnaps" hidden>
+  <svg viewBox="0 0 120 150" fill="none" stroke="currentColor" stroke-width="5" stroke-linecap="round" stroke-linejoin="round"><path pathLength="1" d="M22 14 L98 12 L88 118 Q87 130 60 131 Q34 130 33 118 Z"/><path pathLength="1" d="M27 50 Q60 44 94 49"/><path pathLength="1" d="M42 70 Q46 96 52 108"/></svg>
+  <div class="kreide">Schnaps!</div>
+</div>
+<div id="probe" class="kreide" hidden></div>
 
 <script src="geraet.js"></script>
 <script src="peerjs.min.js"></script>
@@ -80,26 +121,37 @@ $('code').textContent = koppelFernseher({
     probeZeit = setTimeout(() => ($('probe').hidden = true), 5000);
   },
 }).code;
-const reihen = new Map(); // gleiche Elemente wiederverwenden, damit die Balken gleiten statt springen
+const spalten = new Map(); // gleiche Elemente wiederverwenden, damit die Säulen wachsen statt springen
 let schnapsBisher = null;
 
-function balken(chancen) {
+function saeulen(chancen, gewinner) {
   const gesehen = {};
-  const neu = chancen.map((c) => {
+  const neu = chancen.map((c, i) => {
     const nr = (gesehen[c.name] = (gesehen[c.name] || 0) + 1);
     const key = c.name + '#' + nr; // zwei Personen mit gleichem Namen auseinanderhalten
-    let r = reihen.get(key);
-    if (!r) {
-      r = document.createElement('div');
-      r.className = 'reihe';
-      r.innerHTML = '<div class="name"></div><div class="bahn"><div class="fuell" style="width:0"></div></div>';
-      r.firstChild.textContent = c.name;
-      reihen.set(key, r);
+    let s = spalten.get(key);
+    if (!s) {
+      s = document.createElement('div');
+      s.className = 's';
+      s.innerHTML = '<div class="saeule"><div class="kr"></div><div class="name aussen"></div></div>';
+      s.querySelector('.name').textContent = c.name;
+      spalten.set(key, s);
     }
-    requestAnimationFrame(() => (r.querySelector('.fuell').style.width = c.chance * 100 + '%'));
-    return r;
+    s.classList.toggle('g', i < gewinner); // die aktuell Führenden in Gelb
+    s.dataset.chance = c.chance;
+    return s;
   });
-  $('balken').replaceChildren(...neu);
+  $('saeulen').style.setProperty('--n', neu.length);
+  $('saeulen').replaceChildren(...neu);
+  requestAnimationFrame(() => {
+    const hoehe = $('saeulen').clientHeight, rand = innerHeight * 0.02;
+    for (const s of neu) {
+      const px = s.dataset.chance * hoehe, name = s.querySelector('.name');
+      s.firstChild.style.height = s.dataset.chance * 100 + '%';
+      name.classList.add('aussen'); // so hat der Name seine volle Länge und lässt sich messen
+      name.classList.toggle('aussen', name.offsetHeight + rand > px);
+    }
+  });
 }
 
 function zeige(d) {
@@ -114,25 +166,27 @@ function zeige(d) {
   }
   schnapsBisher = d.schnaps;
 
-  const r = d.runde;
+  const r = d.runde, laeuft = r && !r.beendet;
   $('warten').hidden = !!r;
-  $('art').hidden = !r;
-  $('laeuft').hidden = !r || r.beendet;
-  $('ehrung').hidden = !r || !r.beendet;
-  $('balken').hidden = !r || r.beendet;
+  $('titel').hidden = $('unter').hidden = $('art').hidden = $('untertitel').hidden = !r;
+  $('zahlen').hidden = !laeuft;
+  $('saeulen').hidden = !laeuft;
+  $('rangliste').hidden = !r || !r.beendet;
   if (!r) return;
 
   $('titel').textContent = 'Runde ' + r.nr;
-  $('art').textContent = r.art === 'hoch' ? '⬆ HOCH' : '⬇ TIEF';
-  $('art').className = 'art ' + r.art;
+  $('art').className = 'kreide ' + r.art;
+  $('art').innerHTML = `<svg viewBox="0 0 60 80"><use href="#s-${r.art}"/></svg>` + (r.art === 'hoch' ? 'HOCH' : 'TIEF');
+  $('untertitel').className = 'kreide' + (r.beendet ? ' ehrung' : '');
+  $('untertitel').innerHTML = r.beendet ? '<svg viewBox="0 0 120 120"><use href="#s-pokal"/></svg>Siegerehrung' : 'Chance auf einen Gewinnerplatz';
 
   if (!r.beendet) {
     $('wuerfe').textContent = d.wuerfe;
     $('offen').textContent = d.offen;
-    if (d.chancen.length) balken(d.chancen);
-    else $('balken').replaceChildren(Object.assign(document.createElement('div'), { className: 'leer', textContent: 'Wer würfelt als Erstes?' }));
+    if (d.chancen.length) saeulen(d.chancen, r.gewinner || 0);
+    else { spalten.clear(); $('saeulen').replaceChildren(Object.assign(document.createElement('div'), { className: 'leer kreide', textContent: 'Wer würfelt als Erstes?' })); }
   } else {
-    reihen.clear();
+    spalten.clear();
     const n = d.rangliste.length;
     $('rangliste').replaceChildren(...d.rangliste.map((e, i) => {
       const div = document.createElement('div');

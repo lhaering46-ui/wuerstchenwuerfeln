@@ -88,20 +88,20 @@ function neuesSpiel(speicher) {
       chancenCache = null;
     },
 
-    // Was der Fernseher sieht. Während der Runde nur Namen und Balkenlänge, nie Summen.
+    // Was der Fernseher sieht. Während der Runde nur Namen und Säulenhöhe (höchstens 25), nie Summen.
     fernseherSicht() {
       const r = aktuelleRunde();
       const schnaps = stand.runden.reduce((n, x) => n + x.personen.reduce((m, p) => m + p.wuerfe.filter(istSchnaps).length, 0), 0);
       if (!r) return { runde: null, schnaps };
       const sicht = {
-        runde: { nr: r.nr, art: r.art, beendet: r.beendet },
+        runde: { nr: r.nr, art: r.art, beendet: r.beendet, gewinner: r.gewinner },
         wuerfe: r.personen.reduce((n, p) => n + p.wuerfe.length, 0),
         offen: Math.max(0, r.teilnehmer - r.personen.length),
         schnaps,
       };
       // Siegerehrung: höchstens 15 Zeilen, mehr passt nicht auf den Fernseher. Die ganze Liste steht auf dem Handy.
       if (r.beendet) sicht.rangliste = rangliste(r).filter((e) => e.platz <= Math.max(r.gewinner, 15)).map((e) => ({ ...e, gewinner: e.platz <= r.gewinner }));
-      else sicht.chancen = (chancenCache ??= gewinnchance(r)).slice(0, 10).map((c) => ({ name: c.name, chance: Math.round(c.chance * 100) / 100 }));
+      else sicht.chancen = (chancenCache ??= gewinnchance(r)).slice(0, 25).map((c) => ({ name: c.name, chance: Math.round(c.chance * 100) / 100 }));
       return sicht;
     },
 

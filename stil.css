@@ -1,0 +1,15 @@
+/* Gemeinsam für alle Seiten: Schriften, Farben. Die Schriften liegen als Dateien in schriften/ (Lizenz: OFL, Texte dort). */
+@font-face { font-family: Kreide; src: url(schriften/PatrickHand-Regular.ttf); font-display: block; }
+@font-face { font-family: Klar; src: url(schriften/ArchivoNarrow-Variable.ttf); font-weight: 400 700; font-display: block; }
+
+:root {
+  --kreide: #f1eee4;
+  --gelb: #f6e27a;
+  --rot: #9b3a2e;
+  --holz: #6a4526;
+  --holz-dunkel: #4b3019;
+  --tafel: #26332e;
+}
+.kreide { font-family: Kreide, sans-serif; }
+.klar { font-family: Klar, sans-serif; font-weight: 700; }
+[hidden] { display: none !important; }
