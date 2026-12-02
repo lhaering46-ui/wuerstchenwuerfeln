@@ -2,10 +2,10 @@
 <html lang="de">
 <head>
 <meta charset="utf-8">
-<script src="aktuell.js?v=20261202143428"></script>
+<script src="aktuell.js?v=20261202143825"></script>
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>Würstchenwürfeln – Spielleiter</title>
-<link rel="stylesheet" href="stil.css?v=20261202143428">
+<link rel="stylesheet" href="stil.css?v=20261202143825">
 <style>
   * { box-sizing: border-box; }
   body { font-family: Klar, sans-serif; font-weight: 500; margin: 0; padding: 12px; background: var(--papier); color: var(--tinte); font-size: 18px; }
@@ -165,12 +165,12 @@
   <ul id="liste"></ul>
 </details>
 
-<script src="geraet.js?v=20261202143428"></script>
-<script src="peerjs.min.js?v=20261202143428"></script>
-<script src="verbindung.js?v=20261202143428"></script>
-<script src="logik.js?v=20261202143428"></script>
-<script src="wuerfel.js?v=20261202143428"></script>
-<script src="namen.js?v=20261202143428"></script>
+<script src="geraet.js?v=20261202143825"></script>
+<script src="peerjs.min.js?v=20261202143825"></script>
+<script src="verbindung.js?v=20261202143825"></script>
+<script src="logik.js?v=20261202143825"></script>
+<script src="wuerfel.js?v=20261202143825"></script>
+<script src="namen.js?v=20261202143825"></script>
 <script>
 const $ = (id) => document.getElementById(id);
 const WEITERES = new URLSearchParams(location.search).has('weiteres');
@@ -409,7 +409,7 @@ const neueRunde = (art) => aktion('neueRunde', { art, teilnehmer: zahl('nTeilneh
 $('neuHoch').onclick = () => neueRunde('hoch');
 $('neuTief').onclick = () => neueRunde('tief');
 $('speichern').onclick = () => aktion('einstellungen', { teilnehmer: zahl('eTeilnehmer'), gewinner: zahl('eGewinner') });
-$('beenden').onclick = () => confirm('Runde wirklich beenden? Danach kann niemand mehr eingetragen werden.') && aktion('beenden');
+$('beenden').onclick = () => aktion('beenden');
 $('neuerAbend').onclick = () => aktion('neuerAbend');
 
 // ---------- Anzeige ----------
