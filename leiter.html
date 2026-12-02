@@ -2,10 +2,10 @@
 <html lang="de">
 <head>
 <meta charset="utf-8">
-<script src="aktuell.js?v=20261202132735"></script>
+<script src="aktuell.js?v=20261202133057"></script>
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>Würstchenwürfeln – Spielleiter</title>
-<link rel="stylesheet" href="stil.css?v=20261202132735">
+<link rel="stylesheet" href="stil.css?v=20261202133057">
 <style>
   * { box-sizing: border-box; }
   body { font-family: Klar, sans-serif; font-weight: 500; margin: 0; padding: 12px; background: var(--papier); color: var(--tinte); font-size: 18px; }
@@ -76,7 +76,7 @@
 </div>
 <div id="fehler" class="fehler" hidden></div>
 
-<details id="kopplung" open>
+<details id="kopplung" data-seite="2" open>
   <summary>Fernseher: <span id="kStatus">nicht verbunden</span></summary>
   <div class="zeile">
     <input id="kCode" maxlength="4" autocapitalize="characters" autocomplete="off" placeholder="Code">
@@ -158,13 +158,13 @@
   <ul id="liste"></ul>
 </details>
 
-<script src="geraet.js?v=20261202132735"></script>
-<script src="peerjs.min.js?v=20261202132735"></script>
-<script src="verbindung.js?v=20261202132735"></script>
-<script src="logik.js?v=20261202132735"></script>
-<script src="spiel.js?v=20261202132735"></script>
-<script src="wuerfel.js?v=20261202132735"></script>
-<script src="namen.js?v=20261202132735"></script>
+<script src="geraet.js?v=20261202133057"></script>
+<script src="peerjs.min.js?v=20261202133057"></script>
+<script src="verbindung.js?v=20261202133057"></script>
+<script src="logik.js?v=20261202133057"></script>
+<script src="spiel.js?v=20261202133057"></script>
+<script src="wuerfel.js?v=20261202133057"></script>
+<script src="namen.js?v=20261202133057"></script>
 <script>
 const $ = (id) => document.getElementById(id);
 const spiel = neuesSpiel(localStorage);
