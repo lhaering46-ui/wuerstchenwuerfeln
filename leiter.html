@@ -2,10 +2,10 @@
 <html lang="de">
 <head>
 <meta charset="utf-8">
-<script src="aktuell.js?v=20261202125939"></script>
+<script src="aktuell.js?v=20261202132735"></script>
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>Würstchenwürfeln – Spielleiter</title>
-<link rel="stylesheet" href="stil.css?v=20261202125939">
+<link rel="stylesheet" href="stil.css?v=20261202132735">
 <style>
   * { box-sizing: border-box; }
   body { font-family: Klar, sans-serif; font-weight: 500; margin: 0; padding: 12px; background: var(--papier); color: var(--tinte); font-size: 18px; }
@@ -57,6 +57,7 @@
   table { width: 100%; border-collapse: collapse; font-size: 20px; }
   td { padding: 7px 4px; border-bottom: 1px solid #e6dbc0; }
   tr.gewinner td { font-weight: 700; background: #f9edb0; }
+  body[data-seite="1"] [data-seite="2"], body[data-seite="2"] [data-seite="1"] { display: none; }
 </style>
 </head>
 <body>
@@ -70,6 +71,7 @@
 </svg>
 <div class="zeile" style="align-items:center;margin-bottom:16px">
   <h1><svg class="ic" viewBox="0 0 100 100"><use href="#s-wuerfel"/></svg>Spielleiter</h1>
+  <button id="seite" class="zweit" style="flex:0 0 auto">Seite 2</button>
   <button id="vollbild" class="zweit" style="flex:0 0 auto" onclick="vollbild(true)">Vollbild</button>
 </div>
 <div id="fehler" class="fehler" hidden></div>
@@ -83,7 +85,7 @@
 </details>
 
 <!-- Laufende Runde: Eintragen -->
-<section id="eintragen" hidden>
+<section id="eintragen" data-seite="1" hidden>
   <h2 id="rundenTitel"></h2>
   <div class="info" id="rundenInfo"></div>
   <label for="name">Name</label>
@@ -103,12 +105,12 @@
   <button id="fertig" style="width:100%">Fertig</button>
 </section>
 
-<section id="letzte" hidden>
+<section id="letzte" data-seite="2" hidden>
   <h2>Schon dran in dieser Runde</h2>
   <ul id="personen"></ul>
 </section>
 
-<section id="einstellungen" hidden>
+<section id="einstellungen" data-seite="2" hidden>
   <h2>Runde anpassen</h2>
   <div class="zeile">
     <div><label for="eTeilnehmer">Teilnehmer ca.</label><input id="eTeilnehmer" type="number" inputmode="numeric" min="1"></div>
@@ -119,7 +121,7 @@
 </section>
 
 <!-- Ergebnis der beendeten Runde -->
-<section id="ergebnis" hidden>
+<section id="ergebnis" data-seite="2" hidden>
   <h2 id="ergebnisTitel"></h2>
   <table id="rangliste"></table>
 </section>
@@ -127,7 +129,7 @@
 <div id="defekt" class="fehler" hidden></div>
 
 <!-- Neue Runde -->
-<section id="neu" hidden>
+<section id="neu" data-seite="2" hidden>
   <h2>Neue Runde</h2>
   <div class="zeile">
     <div><label for="nTeilnehmer">Teilnehmer ca.</label><input id="nTeilnehmer" type="number" inputmode="numeric" min="1" value="45"></div>
@@ -139,12 +141,12 @@
   </p>
 </section>
 
-<section id="abend" hidden>
+<section id="abend" data-seite="2" hidden>
   <button id="neuerAbend" class="gefahr" style="width:100%">Neuer Spielabend (alles löschen)</button>
 </section>
 
-<!-- Namensliste: ohne Runde offen, in der Runde zugeklappt -->
-<details id="namensliste" open hidden>
+<!-- Namensliste -->
+<details id="namensliste" data-seite="2" open hidden>
   <summary>Namensliste <span id="listeAnzahl"></span></summary>
   <div id="listeFehler" class="fehler" hidden></div>
   <label for="nameNeu">Name dazu</label>
@@ -156,13 +158,13 @@
   <ul id="liste"></ul>
 </details>
 
-<script src="geraet.js?v=20261202125939"></script>
-<script src="peerjs.min.js?v=20261202125939"></script>
-<script src="verbindung.js?v=20261202125939"></script>
-<script src="logik.js?v=20261202125939"></script>
-<script src="spiel.js?v=20261202125939"></script>
-<script src="wuerfel.js?v=20261202125939"></script>
-<script src="namen.js?v=20261202125939"></script>
+<script src="geraet.js?v=20261202132735"></script>
+<script src="peerjs.min.js?v=20261202132735"></script>
+<script src="verbindung.js?v=20261202132735"></script>
+<script src="logik.js?v=20261202132735"></script>
+<script src="spiel.js?v=20261202132735"></script>
+<script src="wuerfel.js?v=20261202132735"></script>
+<script src="namen.js?v=20261202132735"></script>
 <script>
 const $ = (id) => document.getElementById(id);
 const spiel = neuesSpiel(localStorage);
@@ -376,6 +378,14 @@ $('neuerAbend').onclick = () => {
 
 // ---------- Anzeige ----------
 let lief = null; // lief zuletzt eine Runde? (null: noch nie angezeigt)
+// Seite 1: Eintragen. Seite 2: alles andere (Neue Runde, Ergebnis, Schon dran, Runde anpassen, Namensliste, Neuer Spielabend).
+function zeigeSeite(n) {
+  document.body.dataset.seite = n;
+  $('seite').textContent = n === 1 ? 'Seite 2' : 'Seite 1';
+  if (n === 1 && feld !== $('name')) tastaturAuf(); // die Tastatur hing unter dem Listenfeld
+  scrollTo(0, 0);
+}
+$('seite').onclick = () => zeigeSeite(document.body.dataset.seite === '1' ? 2 : 1);
 function zeige() {
   const r = daten.runde;
   const laeuft = r && !r.beendet;
@@ -386,7 +396,8 @@ function zeige() {
   $('abend').hidden = laeuft || (!r && !daten.defekt); // nicht mitten in der Runde, nicht wenn es nichts zu löschen gibt
   $('ergebnis').hidden = !daten.rangliste;
   $('namensliste').hidden = !!daten.defekt;
-  if (!!laeuft !== lief) { lief = !!laeuft; $('namensliste').open = !lief; } // nur beim Wechsel, sonst klappt sie bei jedem Eintrag auf oder zu
+  // Beginnt oder endet eine Runde, springt die Anzeige auf die passende Seite (Eintragen oder Neue Runde/Ergebnis)
+  if (!!laeuft !== lief) { lief = !!laeuft; zeigeSeite(lief ? 1 : 2); }
   $('listeAnzahl').textContent = daten.namen.length ? `(${daten.namen.length})` : '';
   $('liste').replaceChildren(...daten.namen.map((n) => {
     const li = document.createElement('li');
