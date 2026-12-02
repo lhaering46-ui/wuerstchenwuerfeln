@@ -2,10 +2,10 @@
 <html lang="de">
 <head>
 <meta charset="utf-8">
-<script src="aktuell.js?v=20261202135312"></script>
+<script src="aktuell.js?v=20261202135632"></script>
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>Würstchenwürfeln – Spielleiter</title>
-<link rel="stylesheet" href="stil.css?v=20261202135312">
+<link rel="stylesheet" href="stil.css?v=20261202135632">
 <style>
   * { box-sizing: border-box; }
   body { font-family: Klar, sans-serif; font-weight: 500; margin: 0; padding: 12px; background: var(--papier); color: var(--tinte); font-size: 18px; }
@@ -35,6 +35,7 @@
   .gewaehlt .pip { fill: var(--kreide); }
   .vorschlaege { display: flex; gap: 6px; margin: 6px 0; }
   .vorschlaege button { flex: 1; padding: 16px 4px 14px; font-size: 22px; overflow: hidden; text-overflow: ellipsis; background: var(--gelb); color: var(--tinte); border-bottom-color: #c9b04a; }
+  #tastatur { margin-top: 16px; }
   .tasten { margin-bottom: 10px; }
   .tastenreihe { display: flex; justify-content: center; gap: 4px; margin-bottom: 4px; }
   .tastenreihe button { flex: 0 0 calc((100% - 36px) / 10); padding: 14px 0 12px; font-size: 22px; background: #d9bf8c; color: var(--tinte); border-bottom-color: #a98d58; }
@@ -96,7 +97,6 @@
 <!-- Laufende Runde, Seite 3: Name -->
 <section id="eintragen" data-seite="3" hidden>
   <h2 id="rundenTitel"></h2>
-  <div class="info" id="rundenInfo"></div>
   <label for="name">Name</label>
   <input id="name" inputmode="none" autocomplete="off">
   <div id="schonDran" class="warnung" hidden>Hat in dieser Runde schon gewürfelt!</div>
@@ -173,13 +173,13 @@
   <ul id="liste"></ul>
 </details>
 
-<script src="geraet.js?v=20261202135312"></script>
-<script src="peerjs.min.js?v=20261202135312"></script>
-<script src="verbindung.js?v=20261202135312"></script>
-<script src="logik.js?v=20261202135312"></script>
-<script src="spiel.js?v=20261202135312"></script>
-<script src="wuerfel.js?v=20261202135312"></script>
-<script src="namen.js?v=20261202135312"></script>
+<script src="geraet.js?v=20261202135632"></script>
+<script src="peerjs.min.js?v=20261202135632"></script>
+<script src="verbindung.js?v=20261202135632"></script>
+<script src="logik.js?v=20261202135632"></script>
+<script src="spiel.js?v=20261202135632"></script>
+<script src="wuerfel.js?v=20261202135632"></script>
+<script src="namen.js?v=20261202135632"></script>
 <script>
 const $ = (id) => document.getElementById(id);
 const spiel = neuesSpiel(localStorage);
@@ -439,9 +439,7 @@ function zeige() {
     $('nGewinner').value = r.gewinner;
   }
   if (laeuft) {
-    const anzahl = r.personen.reduce((n, p) => n + p.wuerfe.length, 0);
     $('rundenTitel').replaceChildren(`Runde ${r.nr}: `, symbol(r.art === 'hoch' ? 's-hoch' : 's-tief'), r.art === 'hoch' ? ' HOCH' : ' TIEF');
-    $('rundenInfo').textContent = `${r.personen.length} von ca. ${r.teilnehmer} dran · ${anzahl} Würfe · ${r.gewinner} Gewinnerplätze`;
     if (document.activeElement !== $('eTeilnehmer') && document.activeElement !== $('eGewinner')) {
       $('eTeilnehmer').value = r.teilnehmer;
       $('eGewinner').value = r.gewinner;
