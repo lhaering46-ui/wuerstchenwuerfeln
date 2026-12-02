@@ -2,10 +2,10 @@
 <html lang="de">
 <head>
 <meta charset="utf-8">
-<script src="aktuell.js?v=20261202135632"></script>
+<script src="aktuell.js?v=20261202140030"></script>
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>Würstchenwürfeln – Spielleiter</title>
-<link rel="stylesheet" href="stil.css?v=20261202135632">
+<link rel="stylesheet" href="stil.css?v=20261202140030">
 <style>
   * { box-sizing: border-box; }
   body { font-family: Klar, sans-serif; font-weight: 500; margin: 0; padding: 12px; background: var(--papier); color: var(--tinte); font-size: 18px; }
@@ -33,16 +33,18 @@
   .pip { fill: var(--tinte); }
   .gewaehlt .wk { fill: var(--rot); stroke: var(--rot); }
   .gewaehlt .pip { fill: var(--kreide); }
-  .vorschlaege { display: flex; gap: 6px; margin: 6px 0; }
-  .vorschlaege button { flex: 1; padding: 16px 4px 14px; font-size: 22px; overflow: hidden; text-overflow: ellipsis; background: var(--gelb); color: var(--tinte); border-bottom-color: #c9b04a; }
-  #tastatur { margin-top: 16px; }
-  .tasten { margin-bottom: 10px; }
-  .tastenreihe { display: flex; justify-content: center; gap: 4px; margin-bottom: 4px; }
-  .tastenreihe button { flex: 0 0 calc((100% - 36px) / 10); padding: 14px 0 12px; font-size: 22px; background: #d9bf8c; color: var(--tinte); border-bottom-color: #a98d58; }
-  .tastenreihe .breit2 { flex-basis: calc((100% - 36px) / 5 + 4px); }
-  .tastenreihe .breit7 { flex-basis: calc((100% - 36px) * .7 + 24px); }
-  .tastenreihe .breit3 { flex-basis: calc((100% - 36px) * .3 + 8px); }
-  .tastenreihe .ok { background: var(--holz); color: var(--kreide); border-bottom-color: var(--holz-dunkel); }
+  /* Tastatur wie bei Samsung: grauer Streifen am unteren Bildschirmrand, weiße Tasten, Vorschläge darüber */
+  #tastatur { position: fixed; left: 0; right: 0; bottom: 0; z-index: 10; background: #d5d8dd; padding: 8px 5px calc(8px + env(safe-area-inset-bottom)); box-shadow: 0 -2px 8px rgba(0,0,0,.18); }
+  .vorschlaege { display: flex; gap: 6px; }
+  body[data-seite="3"] .vorschlaege { min-height: 50px; margin-bottom: 8px; } /* feste Höhe, damit die Tasten nicht springen */
+  .vorschlaege button { flex: 1; height: 50px; padding: 0 4px; font-size: 22px; overflow: hidden; text-overflow: ellipsis; background: var(--gelb); color: var(--tinte); border-bottom-color: #c9b04a; }
+  .tastenreihe { display: flex; justify-content: center; gap: 5px; margin-bottom: 7px; }
+  .tastenreihe:last-child { margin-bottom: 0; }
+  .tastenreihe button { flex: 0 0 calc((100% - 45px) / 10); height: 54px; padding: 0; font-family: Roboto, system-ui, sans-serif; font-weight: 400; font-size: 24px; background: #fff; color: #1c1c1c; border: 0; border-radius: 8px; box-shadow: 0 1px 0 #9da2a9; }
+  .tastenreihe .breit2 { flex-basis: calc((100% - 45px) / 5 + 5px); background: #c2c6cd; }
+  .tastenreihe .breit7 { flex-basis: calc((100% - 45px) * .7 + 30px); font-size: 18px; }
+  .tastenreihe .breit3 { flex-basis: calc((100% - 45px) * .3 + 10px); }
+  .tastenreihe .ok { background: var(--holz-dunkel); color: #fff; font-weight: 700; font-size: 20px; box-shadow: none; }
   .warnung { color: var(--rot); font-weight: 700; margin-top: 4px; }
   .fehler { background: var(--rot); color: #fff; font-weight: 700; padding: 10px; border-radius: 6px; margin-bottom: 12px; }
   .chips { display: flex; flex-wrap: wrap; gap: 6px; margin: 10px 0; min-height: 10px; }
@@ -100,10 +102,6 @@
   <label for="name">Name</label>
   <input id="name" inputmode="none" autocomplete="off">
   <div id="schonDran" class="warnung" hidden>Hat in dieser Runde schon gewürfelt!</div>
-  <div id="tastatur">
-    <div id="tasten" class="tasten"></div>
-    <div id="vorschlaege" class="vorschlaege"></div>
-  </div>
 </section>
 
 <!-- Laufende Runde, Seite 4: Würfel -->
@@ -173,13 +171,19 @@
   <ul id="liste"></ul>
 </details>
 
-<script src="geraet.js?v=20261202135632"></script>
-<script src="peerjs.min.js?v=20261202135632"></script>
-<script src="verbindung.js?v=20261202135632"></script>
-<script src="logik.js?v=20261202135632"></script>
-<script src="spiel.js?v=20261202135632"></script>
-<script src="wuerfel.js?v=20261202135632"></script>
-<script src="namen.js?v=20261202135632"></script>
+<!-- Die eine Tastatur: fest am unteren Rand, auf Seite 2 (Namensliste) und 3 (Name) -->
+<div id="tastatur" data-seite="2 3" hidden>
+  <div id="vorschlaege" class="vorschlaege"></div>
+  <div id="tasten" class="tasten"></div>
+</div>
+
+<script src="geraet.js?v=20261202140030"></script>
+<script src="peerjs.min.js?v=20261202140030"></script>
+<script src="verbindung.js?v=20261202140030"></script>
+<script src="logik.js?v=20261202140030"></script>
+<script src="spiel.js?v=20261202140030"></script>
+<script src="wuerfel.js?v=20261202140030"></script>
+<script src="namen.js?v=20261202140030"></script>
 <script>
 const $ = (id) => document.getElementById(id);
 const spiel = neuesSpiel(localStorage);
@@ -309,15 +313,16 @@ function zumWuerfeln() {
 }
 
 // ---------- Eigene Namens-Tastatur (die Android-Tastatur geht nie auf) ----------
-// Die Tastatur gibt es nur einmal. Sie wandert unter das Feld, in das sie gerade schreibt (Name der Person oder Namensliste).
+// Die Tastatur gibt es nur einmal, fest am unteren Rand. `feld` ist das Feld, in das sie gerade schreibt (Name der Person oder Namensliste).
 let feld = $('name');
 const tastaturZu = () => { $('tastatur').hidden = true; };
 function tastaturAuf(f = $('name')) {
   feld = f;
-  (f === $('name') ? $('schonDran') : $('nameNeuZeile')).after($('tastatur'));
   $('tastatur').hidden = false;
   zeigeVorschlaege();
 }
+// Damit die Tastatur nichts verdeckt, bekommt die Seite unten so viel Platz wie sie hoch ist.
+new ResizeObserver(() => { document.body.style.paddingBottom = $('tastatur').hidden ? '' : $('tastatur').offsetHeight + 12 + 'px'; }).observe($('tastatur'));
 function setzeName(text) {
   feld.value = text;
   if (feld === $('name')) pruefeName();
@@ -402,7 +407,8 @@ let lief = null; // lief zuletzt eine Runde? (null: noch nie angezeigt)
 function zeigeSeite(n) {
   document.body.dataset.seite = n;
   document.querySelectorAll('#seiten button').forEach((b) => b.classList.toggle('aktiv', Number(b.dataset.s) === n));
-  if (n === 3) tastaturAuf(); // auf Seite 3 ist die Tastatur immer offen (und hing evtl. unter dem Listenfeld)
+  // Seite 3: Tastatur immer offen (nur bei laufender Runde). Seite 2: zu, bis man ins Listenfeld tippt.
+  if (n === 3 && daten?.runde && !daten.runde.beendet) tastaturAuf(); else tastaturZu();
   scrollTo(0, 0);
 }
 document.querySelectorAll('#seiten button').forEach((b) => { b.onclick = () => zeigeSeite(Number(b.dataset.s)); });
