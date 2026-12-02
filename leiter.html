@@ -2,10 +2,10 @@
 <html lang="de">
 <head>
 <meta charset="utf-8">
-<script src="aktuell.js?v=20261202140030"></script>
+<script src="aktuell.js?v=20261202140331"></script>
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>Würstchenwürfeln – Spielleiter</title>
-<link rel="stylesheet" href="stil.css?v=20261202140030">
+<link rel="stylesheet" href="stil.css?v=20261202140331">
 <style>
   * { box-sizing: border-box; }
   body { font-family: Klar, sans-serif; font-weight: 500; margin: 0; padding: 12px; background: var(--papier); color: var(--tinte); font-size: 18px; }
@@ -41,7 +41,8 @@
   .tastenreihe { display: flex; justify-content: center; gap: 5px; margin-bottom: 7px; }
   .tastenreihe:last-child { margin-bottom: 0; }
   .tastenreihe button { flex: 0 0 calc((100% - 45px) / 10); height: 54px; padding: 0; font-family: Roboto, system-ui, sans-serif; font-weight: 400; font-size: 24px; background: #fff; color: #1c1c1c; border: 0; border-radius: 8px; box-shadow: 0 1px 0 #9da2a9; }
-  .tastenreihe .breit2 { flex-basis: calc((100% - 45px) / 5 + 5px); background: #c2c6cd; }
+  .tastenreihe .breit15 { flex: 0 0 calc((100% - 45px) * .15 + 2.5px); }
+  .tastenreihe button.breit15 { background: #c2c6cd; }
   .tastenreihe .breit7 { flex-basis: calc((100% - 45px) * .7 + 30px); font-size: 18px; }
   .tastenreihe .breit3 { flex-basis: calc((100% - 45px) * .3 + 10px); }
   .tastenreihe .ok { background: var(--holz-dunkel); color: #fff; font-weight: 700; font-size: 20px; box-shadow: none; }
@@ -177,13 +178,13 @@
   <div id="tasten" class="tasten"></div>
 </div>
 
-<script src="geraet.js?v=20261202140030"></script>
-<script src="peerjs.min.js?v=20261202140030"></script>
-<script src="verbindung.js?v=20261202140030"></script>
-<script src="logik.js?v=20261202140030"></script>
-<script src="spiel.js?v=20261202140030"></script>
-<script src="wuerfel.js?v=20261202140030"></script>
-<script src="namen.js?v=20261202140030"></script>
+<script src="geraet.js?v=20261202140331"></script>
+<script src="peerjs.min.js?v=20261202140331"></script>
+<script src="verbindung.js?v=20261202140331"></script>
+<script src="logik.js?v=20261202140331"></script>
+<script src="spiel.js?v=20261202140331"></script>
+<script src="wuerfel.js?v=20261202140331"></script>
+<script src="namen.js?v=20261202140331"></script>
 <script>
 const $ = (id) => document.getElementById(id);
 const spiel = neuesSpiel(localStorage);
@@ -351,7 +352,8 @@ const tastenreihe = (tasten) => { const d = document.createElement('div'); d.cla
 $('tasten').replaceChildren(
   tastenreihe(buchstaben('QWERTZUIOP')),
   tastenreihe(buchstaben('ASDFGHJKL')),
-  tastenreihe([...buchstaben('YXCVBNM-'), neueTaste('⌫', 'breit2', () => setzeName(feld.value.slice(0, -1)))]),
+  // Links Platz, rechts ⌫, jeweils 1,5 Tasten breit: so steht das V genau in der Mitte (wie bei Samsung)
+  tastenreihe([Object.assign(document.createElement('div'), { className: 'breit15' }), ...buchstaben('YXCVBNM'), neueTaste('⌫', 'breit15', () => setzeName(feld.value.slice(0, -1)))]),
   tastenreihe([
     neueTaste('Leertaste', 'breit7', () => { if (/[^ -]$/.test(feld.value)) taste(' '); }),
     neueTaste('OK', 'breit3 ok', () => (feld === $('name') ? zumWuerfeln() : tastaturZu())), // Namensliste: nur zuklappen
