@@ -35,14 +35,20 @@ function grenze(art, haeufigkeit, gewinner) {
   return art === 'hoch' ? MIN : MAX; // weniger Würfe als Gewinnerplätze: alle gewinnen
 }
 
+// Geschätzt: Wer noch fehlt, würfelt so oft wie bisher im Schnitt.
+function fehlendeWuerfe(runde) {
+  const { personen } = runde;
+  const wuerfeBisher = personen.reduce((n, p) => n + p.wuerfe.length, 0);
+  const offen = Math.max(0, runde.teilnehmer - personen.length);
+  return Math.round((offen * wuerfeBisher) / personen.length);
+}
+
 // Für jede Person: Anteil der Durchläufe, in denen sie einen Gewinnerplatz hat.
 // Die Spieler, die noch fehlen, würfeln zufällig, und zwar so oft wie bisher im Schnitt.
 function gewinnchance(runde, durchlaeufe = 2000) {
   const { art, personen } = runde;
   if (personen.length === 0) return [];
-  const wuerfeBisher = personen.reduce((n, p) => n + p.wuerfe.length, 0);
-  const offen = Math.max(0, runde.teilnehmer - personen.length);
-  const neueWuerfe = Math.round((offen * wuerfeBisher) / personen.length);
+  const neueWuerfe = fehlendeWuerfe(runde);
 
   const fest = new Array(MAX - MIN + 1).fill(0);
   personen.forEach((p) => p.wuerfe.forEach((s) => fest[s - MIN]++));
@@ -63,4 +69,33 @@ function gewinnchance(runde, durchlaeufe = 2000) {
     .sort((a, b) => b.chance - a.chance);
 }
 
-if (typeof module !== 'undefined') module.exports = { MIN, MAX, istSchnaps, rangliste, gewinnchance }; // Node-Test; im Browser sind die Namen global
+// Chance, dass ein neuer Wurf (9 Würfel) die Summe s nicht schlägt (gleiche Summe schlägt nicht). Verteilung einmal berechnet.
+let summenAnzahl = null;
+function nichtGeschlagen(art, s) {
+  if (!summenAnzahl) {
+    let a = [1]; // a[k] = Möglichkeiten für Augensumme k mit den bisher gewürfelten Würfeln
+    for (let w = 0; w < 9; w++) {
+      const b = new Array(a.length + 6).fill(0);
+      a.forEach((n, k) => { for (let f = 1; f <= 6; f++) b[k + f] += n; });
+      a = b;
+    }
+    summenAnzahl = a;
+  }
+  let n = 0;
+  summenAnzahl.forEach((c, k) => { if (art === 'hoch' ? k <= s : k >= s) n += c; });
+  return n / 6 ** 9;
+}
+
+// Pro Person, sortiert nach Platz (bester Wurf zuerst, bei Gleichstand die Reihenfolge der Eintragung):
+// Chance, den Platz bis zum Schluss zu halten = keiner der noch fehlenden Würfe landet darüber. Ohne Zufall.
+function platzChance(runde) {
+  const { art, personen } = runde;
+  if (personen.length === 0) return [];
+  const m = fehlendeWuerfe(runde);
+  return personen
+    .map((p) => ({ name: p.name, bester: p.wuerfe.reduce((a, b) => (besser(art, a, b) ? a : b)) }))
+    .sort((a, b) => (art === 'hoch' ? b.bester - a.bester : a.bester - b.bester)) // sort ist stabil
+    .map((p) => ({ name: p.name, chance: nichtGeschlagen(art, p.bester) ** m }));
+}
+
+if (typeof module !== 'undefined') module.exports = { MIN, MAX, istSchnaps, rangliste, gewinnchance, platzChance }; // Node-Test; im Browser sind die Namen global

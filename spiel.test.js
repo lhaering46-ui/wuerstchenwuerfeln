@@ -14,10 +14,34 @@ test('Fernseher-Sicht während der Runde: nur Namen und Balken, keine Summen', (
   runde(s);
   s.aktion('person', { name: 'Anna', wuerfe: [51, 37] });
   const sicht = s.fernseherSicht();
-  assert.deepStrictEqual(Object.keys(sicht).sort(), ['chancen', 'offen', 'runde', 'schnaps', 'wuerfe']);
+  assert.deepStrictEqual(Object.keys(sicht).sort(), ['chancen', 'offen', 'runde', 'schnaps', 'wuerfe', 'zuletzt']);
   assert.deepStrictEqual(Object.keys(sicht.runde).sort(), ['art', 'beendet', 'gewinner', 'nr']);
   assert.deepStrictEqual(Object.keys(sicht.chancen[0]).sort(), ['chance', 'name']);
+  assert.deepStrictEqual(Object.keys(sicht.zuletzt).sort(), ['name', 'platz']); // keine Summe
   assert.strictEqual(sicht.wuerfe, 2);
+});
+
+test('Fernseher-Sicht: zuletzt = zuletzt eingetragene Person mit ihrem Platz (Gleichstand = gleicher Platz)', () => {
+  const s = neuesSpiel(speicher());
+  runde(s);
+  assert.strictEqual(s.fernseherSicht().zuletzt, null);
+  s.aktion('person', { name: 'Anna', wuerfe: [40] });
+  s.aktion('person', { name: 'Ben', wuerfe: [30, 45] });
+  assert.deepStrictEqual(s.fernseherSicht().zuletzt, { name: 'Ben', platz: 1 });
+  s.aktion('person', { name: 'Cem', wuerfe: [40] });
+  assert.deepStrictEqual(s.fernseherSicht().zuletzt, { name: 'Cem', platz: 2 });
+  s.aktion('person', { name: 'Dora', wuerfe: [20] });
+  assert.deepStrictEqual(s.fernseherSicht().zuletzt, { name: 'Dora', platz: 5 });
+});
+
+test('Fernseher-Sicht: Chancen sind abgerundete ganze Prozent, sortiert nach Platz', () => {
+  const s = neuesSpiel(speicher());
+  runde(s);
+  s.aktion('person', { name: 'Anna', wuerfe: [30] });
+  s.aktion('person', { name: 'Ben', wuerfe: [44] });
+  const c = s.fernseherSicht().chancen;
+  assert.deepStrictEqual(c.map((e) => e.name), ['Ben', 'Anna']);
+  assert.ok(c.every((e) => Math.abs(e.chance * 100 - Math.round(e.chance * 100)) < 1e-9 && e.chance < 1));
 });
 
 test('Fernseher-Sicht: höchstens 25 Säulen', () => {

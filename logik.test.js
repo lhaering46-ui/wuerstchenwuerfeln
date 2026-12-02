@@ -1,6 +1,6 @@
 const test = require('node:test');
 const assert = require('node:assert');
-const { istSchnaps, rangliste, gewinnchance } = require('./logik');
+const { istSchnaps, rangliste, gewinnchance, platzChance } = require('./logik');
 
 const runde = (art, personen, teilnehmer = personen.length, gewinner = 3) => ({
   art, teilnehmer, gewinner,
@@ -36,4 +36,32 @@ test('Noch viele offen: Bestwert hat mehr Chance als schwacher Wurf', () => {
   const c = gewinnchance(runde('hoch', [['Gut', 50], ['Schwach', 20]], 40, 3));
   const nach = Object.fromEntries(c.map((e) => [e.name, e.chance]));
   assert.ok(nach.Gut > 0.9 && nach.Schwach < 0.05, JSON.stringify(nach));
+});
+
+test('platzChance: nichts mehr offen: alle 1', () => {
+  assert.ok(platzChance(runde('hoch', [['A', 50], ['B', 20]])).every((e) => e.chance === 1));
+});
+
+test('platzChance: höchste Summe (54) bei Hoch und niedrigste (9) bei Tief: 1, auch mit Würfen offen', () => {
+  assert.strictEqual(platzChance(runde('hoch', [['A', 54]], 20))[0].chance, 1);
+  assert.strictEqual(platzChance(runde('tief', [['A', 9]], 20))[0].chance, 1);
+});
+
+test('platzChance: Hoch, 44 mit 12 fehlenden Würfen etwa 0,946, Tief spiegelverkehrt (Summe 54 - s + 9)', () => {
+  const hoch = platzChance(runde('hoch', [['A', 44]], 13))[0].chance;
+  const tief = platzChance(runde('tief', [['A', 19]], 13))[0].chance;
+  assert.ok(Math.abs(hoch - 0.946) < 0.005, hoch);
+  assert.ok(Math.abs(hoch - tief) < 1e-12);
+});
+
+test('platzChance: sortiert nach Platz, Gleichstand in Eintragsreihenfolge und gleiche Chance', () => {
+  const c = platzChance(runde('hoch', [['A', 30], ['B', 40], ['C', 40, 20], ['D', 35]], 8));
+  assert.deepStrictEqual(c.map((e) => e.name), ['B', 'C', 'D', 'A']);
+  assert.strictEqual(c[0].chance, c[1].chance);
+  assert.ok(c[1].chance > c[2].chance && c[2].chance > c[3].chance);
+  assert.deepStrictEqual(platzChance(runde('tief', [['A', 30], ['B', 12]])).map((e) => e.name), ['B', 'A']);
+});
+
+test('platzChance: noch keiner eingetragen: leer', () => {
+  assert.deepStrictEqual(platzChance(runde('hoch', [], 10)), []);
 });

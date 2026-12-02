@@ -1,13 +1,13 @@
 // Spielstand, Aktionen und Sichten. Läuft auf dem Handy; im Test mit einem Ersatz für localStorage.
 // Im Browser müssen logik.js davor geladen sein.
-const logik = typeof module !== 'undefined' ? require('./logik') : { MIN, MAX, istSchnaps, rangliste, gewinnchance };
+const logik = typeof module !== 'undefined' ? require('./logik') : { MIN, MAX, istSchnaps, rangliste, gewinnchance, platzChance };
 
 const SPIELSTAND = 'spielstand';
 const ganzzahl = (x, von, bis) => Number.isInteger(x) && x >= von && x <= bis;
 
 // speicher: etwas mit getItem/setItem/removeItem, im Browser localStorage.
 function neuesSpiel(speicher) {
-  const { MIN, MAX, istSchnaps, rangliste, gewinnchance } = logik;
+  const { MIN, MAX, istSchnaps, rangliste, platzChance } = logik;
   let stand = { runden: [], naechsteId: 1 };
   let defekt = null; // Meldung, wenn der gespeicherte Stand nicht lesbar ist. Dann wird nichts überschrieben.
   let chancenCache = null;
@@ -101,7 +101,13 @@ function neuesSpiel(speicher) {
       };
       // Siegerehrung: höchstens 15 Zeilen, mehr passt nicht auf den Fernseher. Die ganze Liste steht auf dem Handy.
       if (r.beendet) sicht.rangliste = rangliste(r).filter((e) => e.platz <= Math.max(r.gewinner, 15)).map((e) => ({ ...e, gewinner: e.platz <= r.gewinner }));
-      else sicht.chancen = (chancenCache ??= gewinnchance(r)).slice(0, 25).map((c) => ({ name: c.name, chance: Math.round(c.chance * 100) / 100 }));
+      else {
+        // Auf ganze Prozent abgerundet: 100 % steht nur da, wenn wirklich nichts mehr schiefgehen kann
+        sicht.chancen = (chancenCache ??= platzChance(r)).slice(0, 25).map((c) => ({ name: c.name, chance: Math.floor(c.chance * 100 + 1e-9) / 100 }));
+        const l = r.personen[r.personen.length - 1];
+        const platz = l && rangliste(r).find((e) => e.name === l.name && l.wuerfe.includes(e.summe)); // bester Wurf steht in der Rangliste vor den anderen
+        sicht.zuletzt = l ? { name: l.name, platz: platz.platz } : null;
+      }
       return sicht;
     },
 
