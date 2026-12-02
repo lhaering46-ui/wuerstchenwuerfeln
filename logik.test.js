@@ -38,8 +38,12 @@ test('Noch viele offen: Bestwert hat mehr Chance als schwacher Wurf', () => {
   assert.ok(nach.Gut > 0.9 && nach.Schwach < 0.05, JSON.stringify(nach));
 });
 
-test('platzChance: nichts mehr offen: alle 1', () => {
-  assert.ok(platzChance(runde('hoch', [['A', 50], ['B', 20]])).every((e) => e.chance === 1));
+test('platzChance: auch wenn alle geschätzten Personen dran waren, fehlt noch eine (nie 100 % außer bei der besten möglichen Summe)', () => {
+  const c = platzChance(runde('hoch', [['A', 50], ['B', 20]]));
+  assert.ok(c[0].chance < 1 && c[0].chance > 0.99 && c[1].chance < 0.02, JSON.stringify(c));
+  // Verlängerung (mehr Personen als geschätzt): ebenfalls genau eine weitere Person angenommen
+  const v = platzChance(runde('hoch', [['A', 50], ['B', 20], ['C', 30]], 2));
+  assert.strictEqual(v[0].chance, c[0].chance);
 });
 
 test('platzChance: höchste Summe (54) bei Hoch und niedrigste (9) bei Tief: 1, auch mit Würfen offen', () => {

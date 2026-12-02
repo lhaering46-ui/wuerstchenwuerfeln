@@ -14,7 +14,7 @@ test('Fernseher-Sicht während der Runde: nur Namen und Balken, keine Summen', (
   runde(s);
   s.aktion('person', { name: 'Anna', wuerfe: [51, 37] });
   const sicht = s.fernseherSicht();
-  assert.deepStrictEqual(Object.keys(sicht).sort(), ['chancen', 'offen', 'runde', 'schnaps', 'wuerfe', 'zuletzt']);
+  assert.deepStrictEqual(Object.keys(sicht).sort(), ['chancen', 'offen', 'runde', 'schnaps', 'verlaengerung', 'wuerfe', 'zuletzt']);
   assert.deepStrictEqual(Object.keys(sicht.runde).sort(), ['art', 'beendet', 'gewinner', 'nr']);
   assert.deepStrictEqual(Object.keys(sicht.chancen[0]).sort(), ['chance', 'name', 'platz']);
   assert.deepStrictEqual(Object.keys(sicht.zuletzt).sort(), ['name', 'platz']); // keine Summe
@@ -120,4 +120,16 @@ test('Leiter-Sicht: letzteReihenfolge ist die Vorrunde in ihrer Reihenfolge', ()
   runde(s, 'tief');
   s.aktion('person', { name: 'Zoe', wuerfe: [32] });
   assert.deepStrictEqual(s.leiterSicht().letzteReihenfolge, ['Eva', 'Ben']);
+});
+
+test('Fernseher-Sicht: Verlängerung erst, wenn mehr Personen eingetragen sind als geschätzt; die Runde endet nie von selbst', () => {
+  const s = neuesSpiel(speicher());
+  s.aktion('neueRunde', { art: 'hoch', teilnehmer: 2, gewinner: 1 });
+  s.aktion('person', { name: 'Anna', wuerfe: [50] });
+  s.aktion('person', { name: 'Ben', wuerfe: [40] });
+  let sicht = s.fernseherSicht();
+  assert.deepStrictEqual([sicht.verlaengerung, sicht.runde.beendet, sicht.chancen.every((c) => c.chance < 1)], [false, false, true]);
+  s.aktion('person', { name: 'Cem', wuerfe: [30] });
+  sicht = s.fernseherSicht();
+  assert.deepStrictEqual([sicht.verlaengerung, sicht.runde.beendet, sicht.offen], [true, false, 0]);
 });

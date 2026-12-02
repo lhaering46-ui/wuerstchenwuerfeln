@@ -97,6 +97,7 @@ function neuesSpiel(speicher) {
         runde: { nr: r.nr, art: r.art, beendet: r.beendet, gewinner: r.gewinner },
         wuerfe: r.personen.reduce((n, p) => n + p.wuerfe.length, 0),
         offen: Math.max(0, r.teilnehmer - r.personen.length),
+        verlaengerung: r.personen.length > r.teilnehmer, // mehr Personen als geschätzt
         schnaps,
       };
       // Siegerehrung: höchstens 15 Zeilen, mehr passt nicht auf den Fernseher. Die ganze Liste steht auf dem Handy.

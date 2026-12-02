@@ -36,10 +36,11 @@ function grenze(art, haeufigkeit, gewinner) {
 }
 
 // Geschätzt: Wer noch fehlt, würfelt so oft wie bisher im Schnitt.
-function fehlendeWuerfe(runde) {
+// mindestensEiner: Es fehlt immer noch eine Person (Verlängerung ist möglich), erst der Spielleiter beendet die Runde.
+function fehlendeWuerfe(runde, mindestensEiner = false) {
   const { personen } = runde;
   const wuerfeBisher = personen.reduce((n, p) => n + p.wuerfe.length, 0);
-  const offen = Math.max(0, runde.teilnehmer - personen.length);
+  const offen = Math.max(mindestensEiner ? 1 : 0, runde.teilnehmer - personen.length);
   return Math.round((offen * wuerfeBisher) / personen.length);
 }
 
@@ -87,11 +88,11 @@ function nichtGeschlagen(art, s) {
 }
 
 // Pro Person, sortiert nach Platz (bester Wurf zuerst, bei Gleichstand die Reihenfolge der Eintragung):
-// Chance, den Platz bis zum Schluss zu halten = keiner der noch fehlenden Würfe landet darüber. Ohne Zufall.
+// Chance, den Platz bis zum Schluss zu halten = keiner der noch fehlenden Würfe landet darüber (mindestens eine Person fehlt noch). Ohne Zufall.
 function platzChance(runde) {
   const { art, personen } = runde;
   if (personen.length === 0) return [];
-  const m = fehlendeWuerfe(runde);
+  const m = fehlendeWuerfe(runde, true);
   const alle = personen.flatMap((p) => p.wuerfe);
   return personen
     .map((p) => ({ name: p.name, bester: p.wuerfe.reduce((a, b) => (besser(art, a, b) ? a : b)) }))
