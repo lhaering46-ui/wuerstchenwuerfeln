@@ -10,13 +10,16 @@ function neuerCode() {
   return Array.from(zufall, (z) => ZEICHEN[z % ZEICHEN.length]).join('');
 }
 
-// Fernseher: gibt den Code zurück, meldet Status (true/false) und Nachrichten.
+// Fernseher: gibt den Code zurück, meldet die Zahl der verbundenen Handys und Nachrichten.
+// beiNachricht(d, antworte): antworte(x) schickt nur an das Handy, das d geschickt hat.
 function koppelFernseher({ beiStatus, beiNachricht }) {
   let code = localStorage.getItem('koppelCode');
   if (!code || code.length !== 4) localStorage.setItem('koppelCode', (code = neuerCode()));
-  let verbindung = null, zuletzt = 0, peer;
+  const handys = new Map(); // Verbindung -> Zeitpunkt der letzten Meldung
+  let peer;
 
-  const setzeStatus = (an) => beiStatus(an);
+  const setzeStatus = () => beiStatus(handys.size);
+  const weg = (v) => { if (handys.delete(v)) setzeStatus(); };
   function start() {
     peer = new Peer(VORSATZ + code);
     peer.on('error', (e) => {
@@ -26,23 +29,20 @@ function koppelFernseher({ beiStatus, beiNachricht }) {
     });
     peer.on('disconnected', () => setTimeout(() => !peer.destroyed && peer.reconnect(), 3000));
     peer.on('connection', (neu) => {
-      if (verbindung && verbindung !== neu) verbindung.close(); // nur ein Handy
-      verbindung = neu;
-      zuletzt = Date.now();
-      neu.on('open', () => setzeStatus(true));
+      neu.on('open', () => { handys.set(neu, Date.now()); setzeStatus(); });
       neu.on('data', (d) => {
-        zuletzt = Date.now();
+        handys.set(neu, Date.now());
         if (d.typ === 'ping') neu.send({ typ: 'pong' });
-        else beiNachricht(d);
+        else beiNachricht(d, (x) => neu.open && neu.send(x));
       });
-      neu.on('close', () => { if (verbindung === neu) { verbindung = null; setzeStatus(false); } });
+      neu.on('close', () => weg(neu));
     });
   }
   start();
   setInterval(() => {
-    if (verbindung && Date.now() - zuletzt > TOT_MS) { verbindung.close(); verbindung = null; setzeStatus(false); }
+    for (const [v, zuletzt] of handys) if (Date.now() - zuletzt > TOT_MS) { v.close(); weg(v); }
   }, 2000);
-  return { code, senden: (d) => verbindung && verbindung.open && verbindung.send(d) };
+  return { code, senden: (d) => handys.forEach((_, v) => v.open && v.send(d)) };
 }
 
 // Handy: verbinden(code) startet das Wählen, senden(daten) schickt an den Fernseher.
