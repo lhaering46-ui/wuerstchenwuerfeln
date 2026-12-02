@@ -8,7 +8,9 @@ const ganzzahl = (x, von, bis) => Number.isInteger(x) && x >= von && x <= bis;
 // speicher: etwas mit getItem/setItem/removeItem, im Browser localStorage.
 function neuesSpiel(speicher) {
   const { MIN, MAX, istSchnaps, rangliste, platzChance } = logik;
-  let stand = { runden: [], naechsteId: 1 };
+  // namen: Namensliste des Abends. vergessen: Nummer der Runde, deren Reihenfolge nicht mehr vorgeschlagen wird.
+  const leererStand = () => ({ runden: [], naechsteId: 1, namen: [], vergessen: null });
+  let stand = leererStand();
   let defekt = null; // Meldung, wenn der gespeicherte Stand nicht lesbar ist. Dann wird nichts überschrieben.
   let chancenCache = null;
 
@@ -17,8 +19,10 @@ function neuesSpiel(speicher) {
     try {
       stand = JSON.parse(roh);
       if (!Array.isArray(stand?.runden) || !Number.isInteger(stand.naechsteId)) throw new Error('falsche Form');
+      // Alter Spielstand ohne Namensliste: aus den Runden füllen
+      if (!Array.isArray(stand.namen)) stand.namen = [...new Set(stand.runden.flatMap((x) => x.personen.map((p) => p.name)))];
     } catch {
-      stand = { runden: [], naechsteId: 1 };
+      stand = leererStand();
       defekt = `Der gespeicherte Spielstand ist beschädigt. Er wurde nicht angerührt. „Neuer Spielabend" sichert eine Kopie und fängt neu an.`;
     }
   }
@@ -27,6 +31,14 @@ function neuesSpiel(speicher) {
     const r = aktuelleRunde();
     if (!r || r.beendet) throw new Error('Es läuft keine Runde');
     return r;
+  }
+
+  const gleich = (a, b) => a.toLowerCase() === b.toLowerCase();
+  const hatName = (name) => stand.namen.some((n) => gleich(n, name));
+  function gueltigerName(name) {
+    name = typeof name === 'string' ? name.trim() : '';
+    if (name.length < 1 || name.length > 40) throw new Error('Name fehlt oder ist zu lang');
+    return name;
   }
 
   const aktionen = {
@@ -46,11 +58,26 @@ function neuesSpiel(speicher) {
     },
     person({ name, wuerfe }) {
       const r = laufendeRunde();
-      name = typeof name === 'string' ? name.trim() : '';
-      if (name.length < 1 || name.length > 40) throw new Error('Name fehlt oder ist zu lang');
+      name = gueltigerName(name);
       if (!Array.isArray(wuerfe) || wuerfe.length < 1 || wuerfe.length > 100) throw new Error('Mindestens ein Wurf nötig');
       if (!wuerfe.every((s) => ganzzahl(s, MIN, MAX))) throw new Error(`Summen müssen zwischen ${MIN} und ${MAX} liegen`);
       r.personen.push({ id: stand.naechsteId++, name, wuerfe });
+      if (!hatName(name)) stand.namen.push(name);
+    },
+    nameDazu({ name }) {
+      name = gueltigerName(name);
+      if (hatName(name)) throw new Error('Der Name steht schon in der Liste');
+      stand.namen.push(name);
+    },
+    nameWeg({ name }) {
+      const i = stand.namen.findIndex((n) => n === name);
+      if (i < 0) throw new Error('Name nicht gefunden');
+      stand.namen.splice(i, 1);
+    },
+    // Läuft eine Runde, ist deren Vorrunde gemeint, sonst die gerade beendete.
+    reihenfolgeVergessen() {
+      const r = aktuelleRunde();
+      stand.vergessen = r && !r.beendet ? stand.runden.length - 1 : stand.runden.length;
     },
     loeschen({ id }) {
       const r = laufendeRunde();
@@ -83,7 +110,7 @@ function neuesSpiel(speicher) {
     neuerAbend() {
       if (defekt) speicher.setItem(SPIELSTAND + 'Defekt', roh);
       speicher.removeItem(SPIELSTAND);
-      stand = { runden: [], naechsteId: 1 };
+      stand = leererStand();
       defekt = null;
       chancenCache = null;
     },
@@ -114,8 +141,10 @@ function neuesSpiel(speicher) {
 
     leiterSicht() {
       const r = aktuelleRunde();
-      const namen = [...new Set(stand.runden.flatMap((x) => x.personen.map((p) => p.name)))].sort((a, b) => a.localeCompare(b, 'de'));
-      const letzteReihenfolge = (stand.runden[stand.runden.length - 2]?.personen ?? []).map((p) => p.name); // Vorrunde, für Namensvorschläge
+      const namen = [...stand.namen].sort((a, b) => a.localeCompare(b, 'de'));
+      // Vorrunde in ihrer Reihenfolge, für Namensvorschläge. Gelöschte Namen fehlen, vergessene Reihenfolge ist leer.
+      const letzteReihenfolge = stand.vergessen === stand.runden.length - 1 ? []
+        : (stand.runden[stand.runden.length - 2]?.personen ?? []).map((p) => p.name).filter(hatName);
       return { runde: r ?? null, namen, letzteReihenfolge, rangliste: r?.beendet ? rangliste(r) : null, defekt };
     },
   };

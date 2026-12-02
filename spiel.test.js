@@ -133,3 +133,72 @@ test('Fernseher-Sicht: Verlängerung erst, wenn mehr Personen eingetragen sind a
   sicht = s.fernseherSicht();
   assert.deepStrictEqual([sicht.verlaengerung, sicht.runde.beendet, sicht.offen], [true, false, 0]);
 });
+
+test('Namensliste: Name dazu, doppelt (egal ob groß oder klein), leer und zu lang werden abgelehnt', () => {
+  const s = neuesSpiel(speicher());
+  s.aktion('nameDazu', { name: '  Eva ' });
+  s.aktion('nameDazu', { name: 'Ben' });
+  assert.throws(() => s.aktion('nameDazu', { name: 'eva' }), /schon/);
+  assert.throws(() => s.aktion('nameDazu', { name: '   ' }), /fehlt/);
+  assert.throws(() => s.aktion('nameDazu', { name: 'x'.repeat(41) }), /zu lang/);
+  assert.deepStrictEqual(s.leiterSicht().namen, ['Ben', 'Eva']);
+});
+
+test('Namensliste: gelöschter Name wird nicht mehr vorgeschlagen, auch nicht in der Reihenfolge der Vorrunde', () => {
+  const sp = speicher();
+  const s = neuesSpiel(sp);
+  runde(s);
+  s.aktion('person', { name: 'Eva', wuerfe: [30] });
+  s.aktion('person', { name: 'Ben', wuerfe: [31] });
+  s.aktion('beenden');
+  runde(s);
+  s.aktion('nameWeg', { name: 'Eva' });
+  assert.deepStrictEqual(s.leiterSicht().namen, ['Ben']);
+  assert.deepStrictEqual(s.leiterSicht().letzteReihenfolge, ['Ben']);
+  assert.throws(() => s.aktion('nameWeg', { name: 'Eva' }), /nicht gefunden/);
+  assert.deepStrictEqual(neuesSpiel(sp).leiterSicht().namen, ['Ben']); // gespeichert
+  assert.strictEqual(s.leiterSicht().runde.nr, 2);
+});
+
+test('Namensliste: wer eingetragen wird, kommt von selbst in die Liste (ohne Doppelte)', () => {
+  const s = neuesSpiel(speicher());
+  s.aktion('nameDazu', { name: 'Eva' });
+  runde(s);
+  s.aktion('person', { name: 'eva', wuerfe: [30] });
+  s.aktion('person', { name: 'Kai', wuerfe: [30] });
+  assert.deepStrictEqual(s.leiterSicht().namen, ['Eva', 'Kai']);
+});
+
+test('Reihenfolge vergessen: leer bis zur nächsten Runde, dann gilt die gerade gespielte', () => {
+  const s = neuesSpiel(speicher());
+  runde(s);
+  s.aktion('person', { name: 'Eva', wuerfe: [30] });
+  s.aktion('beenden');
+  runde(s);
+  s.aktion('person', { name: 'Ben', wuerfe: [30] });
+  assert.deepStrictEqual(s.leiterSicht().letzteReihenfolge, ['Eva']);
+  s.aktion('reihenfolgeVergessen');
+  assert.deepStrictEqual(s.leiterSicht().letzteReihenfolge, []);
+  s.aktion('beenden');
+  runde(s);
+  assert.deepStrictEqual(s.leiterSicht().letzteReihenfolge, ['Ben']);
+});
+
+test('Reihenfolge vergessen zwischen zwei Runden gilt schon für die nächste Runde', () => {
+  const s = neuesSpiel(speicher());
+  runde(s);
+  s.aktion('person', { name: 'Eva', wuerfe: [30] });
+  s.aktion('beenden');
+  s.aktion('reihenfolgeVergessen');
+  runde(s);
+  assert.deepStrictEqual(s.leiterSicht().letzteReihenfolge, []);
+  assert.deepStrictEqual(s.leiterSicht().namen, ['Eva']); // die Namen bleiben
+});
+
+test('Alter Spielstand ohne Namensliste: Namen kommen aus den Runden', () => {
+  const alt = { runden: [{ nr: 1, art: 'hoch', teilnehmer: 5, gewinner: 1, beendet: false, personen: [{ id: 1, name: 'Eva', wuerfe: [30] }, { id: 2, name: 'Ben', wuerfe: [31] }] }], naechsteId: 3 };
+  const s = neuesSpiel(speicher({ spielstand: JSON.stringify(alt) }));
+  assert.deepStrictEqual(s.leiterSicht().namen, ['Ben', 'Eva']);
+  s.aktion('nameWeg', { name: 'Ben' });
+  assert.deepStrictEqual(s.leiterSicht().namen, ['Eva']);
+});

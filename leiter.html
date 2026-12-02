@@ -2,10 +2,10 @@
 <html lang="de">
 <head>
 <meta charset="utf-8">
-<script src="aktuell.js?v=20261202124523"></script>
+<script src="aktuell.js?v=20261202125939"></script>
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>Würstchenwürfeln – Spielleiter</title>
-<link rel="stylesheet" href="stil.css?v=20261202124523">
+<link rel="stylesheet" href="stil.css?v=20261202125939">
 <style>
   * { box-sizing: border-box; }
   body { font-family: Klar, sans-serif; font-weight: 500; margin: 0; padding: 12px; background: var(--papier); color: var(--tinte); font-size: 18px; }
@@ -143,13 +143,26 @@
   <button id="neuerAbend" class="gefahr" style="width:100%">Neuer Spielabend (alles löschen)</button>
 </section>
 
-<script src="geraet.js?v=20261202124523"></script>
-<script src="peerjs.min.js?v=20261202124523"></script>
-<script src="verbindung.js?v=20261202124523"></script>
-<script src="logik.js?v=20261202124523"></script>
-<script src="spiel.js?v=20261202124523"></script>
-<script src="wuerfel.js?v=20261202124523"></script>
-<script src="namen.js?v=20261202124523"></script>
+<!-- Namensliste: ohne Runde offen, in der Runde zugeklappt -->
+<details id="namensliste" open hidden>
+  <summary>Namensliste <span id="listeAnzahl"></span></summary>
+  <div id="listeFehler" class="fehler" hidden></div>
+  <label for="nameNeu">Name dazu</label>
+  <div class="zeile" id="nameNeuZeile">
+    <input id="nameNeu" inputmode="none" autocomplete="off">
+    <button id="dazu" style="flex:0 0 auto">Dazu</button>
+  </div>
+  <p><button id="vergessen" class="zweit" style="width:100%">Reihenfolge der letzten Runde vergessen</button></p>
+  <ul id="liste"></ul>
+</details>
+
+<script src="geraet.js?v=20261202125939"></script>
+<script src="peerjs.min.js?v=20261202125939"></script>
+<script src="verbindung.js?v=20261202125939"></script>
+<script src="logik.js?v=20261202125939"></script>
+<script src="spiel.js?v=20261202125939"></script>
+<script src="wuerfel.js?v=20261202125939"></script>
+<script src="namen.js?v=20261202125939"></script>
 <script>
 const $ = (id) => document.getElementById(id);
 const spiel = neuesSpiel(localStorage);
@@ -272,14 +285,22 @@ function pruefeName() {
 }
 
 // ---------- Eigene Namens-Tastatur (die Android-Tastatur geht nie auf) ----------
+// Die Tastatur gibt es nur einmal. Sie wandert unter das Feld, in das sie gerade schreibt (Name der Person oder Namensliste).
+let feld = $('name');
 const tastaturZu = () => { $('tastatur').hidden = true; };
-const tastaturAuf = () => { $('tastatur').hidden = false; zeigeVorschlaege(); };
+function tastaturAuf(f = $('name')) {
+  feld = f;
+  (f === $('name') ? $('schonDran') : $('nameNeuZeile')).after($('tastatur'));
+  $('tastatur').hidden = false;
+  zeigeVorschlaege();
+}
 function setzeName(text) {
-  $('name').value = text;
-  pruefeName();
+  feld.value = text;
+  if (feld === $('name')) pruefeName();
   zeigeVorschlaege();
 }
 function zeigeVorschlaege() {
+  if (feld !== $('name')) return $('vorschlaege').replaceChildren(); // in der Namensliste gibt es keine Vorschläge
   if (!daten?.runde) return;
   const v = vorschlaege($('name').value, daten.namen, daten.runde.personen.map((p) => p.name), daten.letzteReihenfolge);
   $('vorschlaege').replaceChildren(...v.map((n) => Object.assign(document.createElement('button'), {
@@ -289,7 +310,7 @@ function zeigeVorschlaege() {
 }
 // Groß am Anfang und nach Leerzeichen oder Bindestrich, sonst klein.
 function taste(z) {
-  const t = $('name').value;
+  const t = feld.value;
   const gross = !t || /[ -]$/.test(t);
   setzeName(t + (gross ? z.toUpperCase() : z.toLowerCase()));
 }
@@ -301,13 +322,14 @@ const tastenreihe = (tasten) => { const d = document.createElement('div'); d.cla
 $('tasten').replaceChildren(
   tastenreihe(buchstaben('QWERTZUIOP')),
   tastenreihe(buchstaben('ASDFGHJKL')),
-  tastenreihe([...buchstaben('YXCVBNM-'), neueTaste('⌫', 'breit2', () => setzeName($('name').value.slice(0, -1)))]),
+  tastenreihe([...buchstaben('YXCVBNM-'), neueTaste('⌫', 'breit2', () => setzeName(feld.value.slice(0, -1)))]),
   tastenreihe([
-    neueTaste('Leertaste', 'breit7', () => { if (/[^ -]$/.test($('name').value)) taste(' '); }),
+    neueTaste('Leertaste', 'breit7', () => { if (/[^ -]$/.test(feld.value)) taste(' '); }),
     neueTaste('OK', 'breit3 ok', tastaturZu),
   ]),
 );
-$('name').onclick = tastaturAuf;
+$('name').onclick = () => tastaturAuf($('name'));
+$('nameNeu').onclick = () => tastaturAuf($('nameNeu'));
 $('name').oninput = () => { pruefeName(); zeigeVorschlaege(); }; // nur für eine angeschlossene Tastatur
 $('fertig').onclick = () => {
   if (wurf.teilVoll) weiterGehen(); // Fertig in der Pause: den vollen Teil nicht verlieren
@@ -325,6 +347,18 @@ $('fertig').onclick = () => {
   }
 };
 
+// ---------- Namensliste ----------
+// Fehler stehen hier direkt in der Liste, die Meldung oben ist von unten nicht zu sehen.
+function listenAktion(name, body) {
+  const ok = aktion(name, body);
+  $('listeFehler').textContent = $('fehler').textContent;
+  $('listeFehler').hidden = ok;
+  $('fehler').hidden = true;
+  return ok;
+}
+$('dazu').onclick = () => { if (listenAktion('nameDazu', { name: $('nameNeu').value })) $('nameNeu').value = ''; };
+$('vergessen').onclick = () => confirm('Die Reihenfolge der letzten Runde vergessen? Es kommen dann keine Namen nach der Reihe mehr vor.') && listenAktion('reihenfolgeVergessen');
+
 // ---------- Runde ----------
 const neueRunde = (art) => {
   if (aktion('neueRunde', { art, teilnehmer: zahl('nTeilnehmer'), gewinner: zahl('nGewinner') })) tastaturAuf();
@@ -341,6 +375,7 @@ $('neuerAbend').onclick = () => {
 };
 
 // ---------- Anzeige ----------
+let lief = null; // lief zuletzt eine Runde? (null: noch nie angezeigt)
 function zeige() {
   const r = daten.runde;
   const laeuft = r && !r.beendet;
@@ -350,6 +385,21 @@ function zeige() {
   $('defekt').textContent = daten.defekt;
   $('abend').hidden = laeuft || (!r && !daten.defekt); // nicht mitten in der Runde, nicht wenn es nichts zu löschen gibt
   $('ergebnis').hidden = !daten.rangliste;
+  $('namensliste').hidden = !!daten.defekt;
+  if (!!laeuft !== lief) { lief = !!laeuft; $('namensliste').open = !lief; } // nur beim Wechsel, sonst klappt sie bei jedem Eintrag auf oder zu
+  $('listeAnzahl').textContent = daten.namen.length ? `(${daten.namen.length})` : '';
+  $('liste').replaceChildren(...daten.namen.map((n) => {
+    const li = document.createElement('li');
+    const text = document.createElement('span');
+    text.textContent = n;
+    const weg = document.createElement('button');
+    weg.className = 'zweit';
+    weg.textContent = 'Löschen';
+    weg.setAttribute('aria-label', n + ' aus der Liste löschen');
+    weg.onclick = () => listenAktion('nameWeg', { name: n });
+    li.append(text, weg);
+    return li;
+  }));
 
   if (r) {
     // Werte der letzten Runde als Vorschlag für die nächste
