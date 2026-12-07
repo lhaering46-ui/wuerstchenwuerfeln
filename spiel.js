@@ -102,17 +102,16 @@ function neuesSpiel(speicher) {
     const wuerfe = alle.reduce((n, p) => n + p.wuerfe.length, 0);
     const leute = new Set(alle.map((p) => p.name.toLowerCase())).size;
     const text = [
-      `${zahl(schnaps(alle), 'Schnapszahl', 'Schnapszahlen')} heute Abend (${schnaps(alle.filter((p) => p.nr === r.nr))} in dieser Runde)`,
+      `${zahl(schnaps(alle), 'Schnapszahl', 'Schnapszahlen')} heute Abend (${schnaps(alle.filter((p) => p.nr === r.nr))} in dieser Runde)`,
       `${zahl(wuerfe, 'Wurf', 'Würfe')} heute Abend`,
       leute === 1 ? '1 Person dabei' : `${leute} Leute dabei`,
-      `Runde ${r.nr} des Abends`,
     ];
     let hoch = null, tief = null;
     for (const p of alle.filter((x) => x.beendet)) for (const summe of p.wuerfe) {
       if (!hoch || summe > hoch.summe) hoch = { summe, name: p.name, nr: p.nr };
       if (!tief || summe < tief.summe) tief = { summe, name: p.name, nr: p.nr };
     }
-    if (hoch) text.push(`Höchster Wurf heute: ${hoch.summe} (${hoch.name}, Runde ${hoch.nr})`, `Niedrigster Wurf heute: ${tief.summe} (${tief.name}, Runde ${tief.nr})`);
+    if (hoch) text.push(`Höchster Wurf heute: ${hoch.summe} (${hoch.name}, Runde ${hoch.nr})`, `Niedrigster Wurf heute: ${tief.summe} (${tief.name}, Runde ${tief.nr})`);
     return text;
   }
 

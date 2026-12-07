@@ -2,10 +2,10 @@
 <html lang="de">
 <head>
 <meta charset="utf-8">
-<script src="aktuell.js?v=20261207133816"></script>
+<script src="aktuell.js?v=20261207140640"></script>
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>Würstchenwürfeln</title>
-<link rel="stylesheet" href="stil.css?v=20261207133816">
+<link rel="stylesheet" href="stil.css?v=20261207140640">
 <style>
   * { box-sizing: border-box; }
   html, body { margin: 0; height: 100%; }
@@ -51,11 +51,16 @@
   .g .pl { color: var(--gelb); }
   #verl { right: 5vw; top: 17.5vh; font-size: 5.4vh; color: var(--gelb); border: .4vh solid var(--gelb); border-radius: 1.2vh; padding: .2vh 1.6vw .7vh; background: var(--tafel); transform: rotate(2deg); }
   #zuletzt { left: 4vw; top: 13vh; max-width: 24vw; display: flex; font-size: 5vh; color: var(--gelb); border: .4vh solid var(--gelb); border-radius: 1.2vh; padding: .2vh 1.4vw .7vh; background: var(--tafel); transform: rotate(-1deg); white-space: nowrap; }
+  #zuletzt.neu { clip-path: inset(0 100% 0 0); animation: schreiben .7s ease-out forwards; }
   #zuletzt .zn { overflow: hidden; text-overflow: ellipsis; }
 
   #warten { left: 0; right: 0; top: 0; bottom: 0; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 3vh; }
-  #warten .kreide { font-size: 12vh; color: var(--gelb); transform: rotate(-1deg); }
-  #warten svg { height: 20vh; color: var(--kreide); }
+  #warten .kreide { font-size: 10vh; color: var(--gelb); transform: rotate(-1deg); }
+  #warten svg { height: 14vh; color: var(--kreide); }
+  #regeln { font-size: 5.2vh; line-height: 1.25; color: var(--kreide); }
+  #regeln .kreide { font-size: 6.5vh; color: var(--gelb); transform: none; margin-bottom: .6vh; }
+  #regeln div + div { margin-top: .5vh; padding-left: 1em; text-indent: -1em; }
+  #regeln div + div::before { content: '– '; }
   .leer { left: 0; right: 0; top: 45%; text-align: center; font-size: 8vh; color: #d8d4c6; }
 
   /* Siegerehrung: Zeilen erscheinen, als würden sie von links nach rechts an die Tafel geschrieben */
@@ -66,7 +71,7 @@
   @keyframes schreiben { to { clip-path: inset(0); } }
 
   /* Fenster rechts neben den Säulen: wechselnde Infos, bei Schnaps das mit Kreide gezeichnete Glas */
-  #fenster { right: 3.6vw; width: 33vw; top: 30%; bottom: 8%; display: flex; align-items: center; justify-content: center; padding: 1.5vh 1.8vw; overflow-wrap: anywhere; font-size: 3.6vh; line-height: 1.2; color: var(--gelb); border: .4vh solid var(--gelb); border-radius: 1.2vh; background: var(--tafel); transform: rotate(.8deg); }
+  #fenster { right: 3.6vw; width: 33vw; top: 30%; bottom: 8%; display: flex; align-items: center; justify-content: center; padding: 1.5vh 1.8vw; overflow-wrap: anywhere; font-size: 4vh; line-height: 1.2; color: var(--gelb); border: .4vh solid var(--gelb); border-radius: 1.2vh; background: var(--tafel); transform: rotate(.8deg); }
   #info { width: 100%; display: flex; flex-direction: column; gap: 2.4vh; }
   .zeile { padding-left: 1em; text-indent: -1em; clip-path: inset(0 100% 0 0); animation: schreiben .9s ease-out forwards; }
   .zeile::before { content: '– '; }
@@ -119,7 +124,7 @@
   <div id="saeulen" style="--n:10" hidden></div>
   <div id="rangliste" class="klar" hidden></div>
   <div id="fenster" hidden>
-    <div id="info" class="kreide"></div>
+    <div id="info" class="klar"></div>
     <div id="glas" hidden>
       <svg viewBox="0 0 120 150" fill="none" stroke="currentColor" stroke-width="5" stroke-linecap="round" stroke-linejoin="round"><path pathLength="1" d="M22 14 L98 12 L88 118 Q87 130 60 131 Q34 130 33 118 Z"/><path pathLength="1" d="M27 50 Q60 44 94 49"/><path pathLength="1" d="M42 70 Q46 96 52 108"/></svg>
       <div class="kreide">Schnaps!</div>
@@ -128,6 +133,13 @@
   <div id="warten">
     <svg viewBox="0 0 100 100"><use href="#s-wuerfel"/></svg>
     <div class="kreide">Würstchenwürfeln</div>
+    <div id="regeln" class="klar">
+      <div class="kreide">So wird gewürfelt</div>
+      <div>Ein Wurf: 3 × 3 Würfel, alles zusammengezählt</div>
+      <div>Vorher sagen, wie oft du würfelst</div>
+      <div>Hoch: höchste Summe gewinnt. Tief: niedrigste</div>
+      <div>11, 22, 33 oder 44: Schnaps!</div>
+    </div>
   </div>
 
   <div id="kopplung" class="klar">Code am Handy: <b id="code"></b><span id="kStatus">getrennt</span></div>
@@ -141,11 +153,11 @@
   </div>
 </div>
 
-<script src="geraet.js?v=20261207133816"></script>
-<script src="peerjs.min.js?v=20261207133816"></script>
-<script src="verbindung.js?v=20261207133816"></script>
-<script src="logik.js?v=20261207133816"></script>
-<script src="spiel.js?v=20261207133816"></script>
+<script src="geraet.js?v=20261207140640"></script>
+<script src="peerjs.min.js?v=20261207140640"></script>
+<script src="verbindung.js?v=20261207140640"></script>
+<script src="logik.js?v=20261207140640"></script>
+<script src="spiel.js?v=20261207140640"></script>
 <script>
 const $ = (id) => document.getElementById(id);
 const SIMULATION = new URLSearchParams(location.search).has('simulation');
@@ -249,6 +261,7 @@ function zeigeInfos(infos) {
   while (liste.children.length > infos.length) liste.lastChild.remove();
 }
 
+let letzteWuerfe = 0;
 function zeige(d) {
   if (schnapsBisher !== null && d.schnaps > schnapsBisher) {
     $('glas').hidden = true;
@@ -270,7 +283,15 @@ function zeige(d) {
   $('raster').hidden = !laeuft || !d.chancen.length; // nur wenn Säulen da sind
   $('verl').hidden = !(laeuft && d.verlaengerung);
   $('zuletzt').hidden = !(laeuft && d.zuletzt);
-  if (laeuft && d.zuletzt) { $('zuletzt').firstChild.textContent = d.zuletzt.name; $('zuletzt').lastChild.textContent = ': Platz ' + d.zuletzt.platz; }
+  if (laeuft && d.zuletzt) {
+    $('zuletzt').firstChild.textContent = d.zuletzt.name; $('zuletzt').lastChild.textContent = ': Platz ' + d.zuletzt.platz;
+    if (d.wuerfe > letzteWuerfe) { // neuer Eintrag: das Schild schreibt sich neu
+      $('zuletzt').classList.remove('neu');
+      void $('zuletzt').offsetWidth;
+      $('zuletzt').classList.add('neu');
+    }
+  }
+  letzteWuerfe = laeuft ? d.wuerfe : 0; // neue Runde fängt wieder bei 0 an
   $('rangliste').hidden = !r || !r.beendet;
   if (!r) return;
 

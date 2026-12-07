@@ -79,23 +79,23 @@ test('Infos fürs Fenster: Zahlen des Abends, Schnaps-Zähler gesamt und in dies
   const s = neuesSpiel(speicher());
   runde(s);
   s.aktion('person', { name: 'Ben', wuerfe: [22] });
-  assert.deepStrictEqual(s.fernseherSicht().infos, ['1 Schnapszahl heute Abend (1 in dieser Runde)', '1 Wurf heute Abend', '1 Person dabei', 'Runde 1 des Abends']);
+  assert.deepStrictEqual(s.fernseherSicht().infos, ['1 Schnapszahl heute Abend (1 in dieser Runde)', '1 Wurf heute Abend', '1 Person dabei']);
   s.aktion('person', { name: 'ben', wuerfe: [40, 33] }); // gleicher Name zählt einmal
   s.aktion('person', { name: 'Cem', wuerfe: [30] });
   s.aktion('neueRunde', { art: 'tief', teilnehmer: 10, gewinner: 3 });
   s.aktion('person', { name: 'Dora', wuerfe: [44, 20] });
-  assert.deepStrictEqual(s.fernseherSicht().infos.slice(0, 4), ['3 Schnapszahlen heute Abend (1 in dieser Runde)', '6 Würfe heute Abend', '3 Leute dabei', 'Runde 2 des Abends']);
+  assert.deepStrictEqual(s.fernseherSicht().infos.slice(0, 3), ['3 Schnapszahlen heute Abend (1 in dieser Runde)', '6 Würfe heute Abend', '3 Leute dabei']);
 });
 
 test('Infos fürs Fenster: Rekorde nur aus beendeten Runden, bei Gleichstand der früher Eingetragene', () => {
   const s = neuesSpiel(speicher());
   runde(s);
   s.aktion('person', { name: 'Kai', wuerfe: [49, 14] });
-  assert.strictEqual(s.fernseherSicht().infos.length, 4); // laufende Runde zählt nicht
+  assert.strictEqual(s.fernseherSicht().infos.length, 3); // laufende Runde zählt nicht
   s.aktion('person', { name: 'Mia', wuerfe: [49, 14] });
   s.aktion('neueRunde', { art: 'tief', teilnehmer: 10, gewinner: 3 });
   s.aktion('person', { name: 'Ede', wuerfe: [54, 9] }); // laufende Runde 2: kein Rekord
-  assert.deepStrictEqual(s.fernseherSicht().infos.slice(4), ['Höchster Wurf heute: 49 (Kai, Runde 1)', 'Niedrigster Wurf heute: 14 (Kai, Runde 1)']);
+  assert.deepStrictEqual(s.fernseherSicht().infos.slice(3), ['Höchster Wurf heute: 49 (Kai, Runde 1)', 'Niedrigster Wurf heute: 14 (Kai, Runde 1)']);
 });
 
 test('Siegerehrung nach „beenden“ enthält die Rangliste', () => {
