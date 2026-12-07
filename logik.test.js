@@ -11,9 +11,9 @@ test('Schnapszahlen', () => {
   assert.deepStrictEqual([9, 10, 11, 22, 33, 44, 45, 54].filter(istSchnaps), [11, 22, 33, 44]);
 });
 
-test('Rangliste Hoch: höchste vorn, gleiche Summe gleicher Platz', () => {
+test('Rangliste Hoch: höchste vorn, jeder Platz nur einmal, bei gleicher Summe vorn, wer zuerst eingetragen wurde', () => {
   const r = rangliste(runde('hoch', [['Anna', 30, 40], ['Ben', 40], ['Cem', 20]]));
-  assert.deepStrictEqual(r.map((e) => [e.platz, e.summe]), [[1, 40], [1, 40], [3, 30], [4, 20]]);
+  assert.deepStrictEqual(r.map((e) => [e.platz, e.summe, e.name, e.id]), [[1, 40, 'Anna', 0], [2, 40, 'Ben', 1], [3, 30, 'Anna', 0], [4, 20, 'Cem', 2]]);
 });
 
 test('Rangliste Tief: niedrigste vorn', () => {
@@ -41,10 +41,10 @@ test('platzChance: Hoch, 44 mit 12 fehlenden Würfen etwa 0,946, Tief spiegelver
   assert.ok(Math.abs(hoch - tief) < 1e-12);
 });
 
-test('platzChance: sortiert nach Platz, Gleichstand in Eintragsreihenfolge und gleiche Chance', () => {
+test('platzChance: sortiert nach Platz, Gleichstand: der früher Eingetragene vorn, gleiche Chance', () => {
   const c = platzChance(runde('hoch', [['A', 30], ['B', 40], ['C', 40, 20], ['D', 35]], 8));
   assert.deepStrictEqual(c.map((e) => e.name), ['B', 'C', 'D', 'A']);
-  assert.deepStrictEqual(c.map((e) => e.platz), [1, 1, 3, 4]); // B und C beide 40, D (35) hinter zwei Würfen, A (30) hinter drei
+  assert.deepStrictEqual(c.map((e) => e.platz), [1, 2, 3, 4]); // B und C beide 40 (B zuerst), dann D (35), dann A (30)
   assert.strictEqual(c[0].chance, c[1].chance);
   assert.ok(c[1].chance > c[2].chance && c[2].chance > c[3].chance);
   assert.deepStrictEqual(platzChance(runde('tief', [['A', 30], ['B', 12]])).map((e) => e.name), ['B', 'A']);
@@ -52,4 +52,12 @@ test('platzChance: sortiert nach Platz, Gleichstand in Eintragsreihenfolge und g
 
 test('platzChance: noch keiner eingetragen: leer', () => {
   assert.deepStrictEqual(platzChance(runde('hoch', [], 10)), []);
+});
+
+test('Gleiche Summe auf dem letzten Gewinnerplatz: der früher Eingetragene ist vorn, jeder Platz nur einmal', () => {
+  const r = runde('hoch', [['A', 50], ['B', 45], ['C', 40], ['D', 40]], 4, 3);
+  assert.deepStrictEqual(rangliste(r).map((e) => [e.platz, e.name]), [[1, 'A'], [2, 'B'], [3, 'C'], [4, 'D']]);
+  assert.deepStrictEqual(platzChance(r).map((e) => [e.platz, e.name]), [[1, 'A'], [2, 'B'], [3, 'C'], [4, 'D']]);
+  // Tief genauso
+  assert.deepStrictEqual(rangliste(runde('tief', [['A', 20], ['B', 20]])).map((e) => e.name), ['A', 'B']);
 });

@@ -2,10 +2,10 @@
 <html lang="de">
 <head>
 <meta charset="utf-8">
-<script src="aktuell.js?v=20261207115640"></script>
+<script src="aktuell.js?v=20261207122957"></script>
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>Würstchenwürfeln</title>
-<link rel="stylesheet" href="stil.css?v=20261207115640">
+<link rel="stylesheet" href="stil.css?v=20261207122957">
 <style>
   * { box-sizing: border-box; }
   html, body { margin: 0; height: 100%; }
@@ -29,17 +29,18 @@
   #untertitel svg { height: 7vh; }
 
   /* Säulen: Höhe = Chance, den Platz zu halten. Der Name steht in der Säule, ist sie zu kurz, darüber. Die Prozentzahl steht ganz oben, der Platz unter der Säule. */
-  #saeulen, #raster { left: 7vw; right: 3.6vw; top: 30%; bottom: 8%; border-bottom: .55vh solid #d8d4c6; }
+  #saeulen, #raster { left: 7vw; right: 40vw; top: 30%; bottom: 8%; border-bottom: .55vh solid #d8d4c6; }
   #saeulen { display: flex; align-items: flex-end; border-radius: .3vh; container-type: inline-size; }
   /* Raster hinter den Säulen: gleicher Rand unten, damit 0 % und 100 % genau zu den Säulen passen */
   #raster { border-bottom-color: transparent; }
   .linie { position: absolute; left: 0; right: 0; border-top: .25vh dashed #d8d4c64d; }
   .linie.null { border-top-color: transparent; }
   .linie span { position: absolute; right: calc(100% + .8vw); top: 0; transform: translateY(-50%); font-size: 2.6vh; color: #b9b5a8; white-space: nowrap; }
-  .s { --breite: calc(100cqw / max(var(--n), 10)); position: relative; width: var(--breite); height: 100%; display: flex; align-items: flex-end; justify-content: center; font-size: min(4.6vh, calc(var(--breite) * .5)); }
+  .s { --breite: calc(100cqw / max(var(--n), 6)); position: relative; flex: none; transition: transform 1.2s ease, opacity 1.2s ease; width: var(--breite); height: 100%; display: flex; align-items: flex-end; justify-content: center; font-size: min(4.6vh, calc(var(--breite) * .5)); }
   .saeule { position: relative; width: 82%; height: 0; min-height: .6vh; transition: height 1.2s ease; }
   .kr { position: absolute; inset: 0; background: var(--kreide); border-radius: 1.3vh .9vh .4vh .4vh / 1.1vh 1.5vh .4vh .4vh; filter: url(#kreidefilter); opacity: .94; }
   .g .kr { background: var(--gelb); }
+  .s.weg { opacity: 0; } /* aus den Gewinnerplätzen gefallen: rutscht nach hinten und verblasst */
   .name { position: absolute; left: 50%; width: 1.1em; margin-left: -.55em; line-height: 1.1; writing-mode: vertical-rl; transform: rotate(180deg); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; color: var(--tafel); top: 0; bottom: 0; padding-inline-start: 1vh; }
   .name.aussen { top: auto; bottom: 100%; height: auto; max-height: 40vh; color: var(--kreide); padding: .6vh 0 0; }
   .g .name.aussen { color: var(--gelb); }
@@ -64,15 +65,14 @@
   .platz .summe { text-align: right; }
   @keyframes schreiben { to { clip-path: inset(0); } }
 
-  /* Schnaps: Glas wird mit Kreide gezeichnet */
-  #schnaps { position: fixed; inset: 0; display: flex; align-items: center; justify-content: center; gap: 4vw; background: #000e; color: var(--gelb); }
-  #schnaps svg { height: 50vh; }
-  #schnaps path { stroke-dasharray: 1; stroke-dashoffset: 1; }
-  #schnaps .kreide { font-size: 22vh; transform: rotate(-3deg); }
-  #schnaps.an { animation: schnaps 4s forwards; }
-  #schnaps.an path { animation: zeichnen 1.1s ease-out .15s forwards; }
+  /* Fenster rechts neben den Säulen: wechselnde Infos, bei Schnaps das mit Kreide gezeichnete Glas */
+  #fenster { right: 3.6vw; width: 33vw; top: 30%; bottom: 8%; display: flex; align-items: center; justify-content: center; padding: 1.5vh 1.5vw; text-align: center; overflow-wrap: anywhere; font-size: 5.6vh; line-height: 1.25; color: var(--gelb); border: .4vh solid var(--gelb); border-radius: 1.2vh; background: var(--tafel); transform: rotate(.8deg); }
+  #info { clip-path: inset(0 100% 0 0); animation: schreiben .9s ease-out forwards; }
+  #glas { display: flex; flex-direction: column; align-items: center; gap: 1vh; }
+  #glas svg { height: 26vh; }
+  #glas path { stroke-dasharray: 1; stroke-dashoffset: 1; animation: zeichnen 1.1s ease-out .15s forwards; }
+  #glas .kreide { font-size: 11vh; transform: rotate(-3deg); }
   @keyframes zeichnen { to { stroke-dashoffset: 0; } }
-  @keyframes schnaps { 0% { opacity: 0; } 8% { opacity: 1; } 88% { opacity: 1; } 100% { opacity: 0; } }
 
   #kopplung { right: 1.6vw; bottom: .9vh; display: flex; gap: .8vw; align-items: baseline; font-size: 1.9vh; color: #b9b5a8; }
   #kopplung b { font-size: 2.8vh; letter-spacing: .25vw; color: var(--gelb); }
@@ -116,6 +116,13 @@
   <div id="zuletzt" class="kreide" hidden><span class="zn"></span><span class="zp"></span></div>
   <div id="saeulen" style="--n:10" hidden></div>
   <div id="rangliste" class="klar" hidden></div>
+  <div id="fenster" hidden>
+    <div id="info" class="kreide"></div>
+    <div id="glas" hidden>
+      <svg viewBox="0 0 120 150" fill="none" stroke="currentColor" stroke-width="5" stroke-linecap="round" stroke-linejoin="round"><path pathLength="1" d="M22 14 L98 12 L88 118 Q87 130 60 131 Q34 130 33 118 Z"/><path pathLength="1" d="M27 50 Q60 44 94 49"/><path pathLength="1" d="M42 70 Q46 96 52 108"/></svg>
+      <div class="kreide">Schnaps!</div>
+    </div>
+  </div>
   <div id="warten">
     <svg viewBox="0 0 100 100"><use href="#s-wuerfel"/></svg>
     <div class="kreide">Würstchenwürfeln</div>
@@ -131,16 +138,12 @@
     <button id="start">Start</button>
   </div>
 </div>
-<div id="schnaps" hidden>
-  <svg viewBox="0 0 120 150" fill="none" stroke="currentColor" stroke-width="5" stroke-linecap="round" stroke-linejoin="round"><path pathLength="1" d="M22 14 L98 12 L88 118 Q87 130 60 131 Q34 130 33 118 Z"/><path pathLength="1" d="M27 50 Q60 44 94 49"/><path pathLength="1" d="M42 70 Q46 96 52 108"/></svg>
-  <div class="kreide">Schnaps!</div>
-</div>
 
-<script src="geraet.js?v=20261207115640"></script>
-<script src="peerjs.min.js?v=20261207115640"></script>
-<script src="verbindung.js?v=20261207115640"></script>
-<script src="logik.js?v=20261207115640"></script>
-<script src="spiel.js?v=20261207115640"></script>
+<script src="geraet.js?v=20261207122957"></script>
+<script src="peerjs.min.js?v=20261207122957"></script>
+<script src="verbindung.js?v=20261207122957"></script>
+<script src="logik.js?v=20261207122957"></script>
+<script src="spiel.js?v=20261207122957"></script>
 <script>
 const $ = (id) => document.getElementById(id);
 const SIMULATION = new URLSearchParams(location.search).has('simulation');
@@ -179,6 +182,8 @@ let schnapsBisher = null;
 
 function saeulen(chancen, gewinner) {
   const gesehen = {}, n = chancen.length, dicht = n > 14;
+  // Ort und Höhe vor dem Umhängen merken: replaceChildren bricht laufende Übergänge ab, und die Säulen sprängen sonst an die neue Stelle
+  const alt = new Map([...$('saeulen').querySelectorAll('.s')].map((s) => [s, { x: s.getBoundingClientRect().left, h: s.firstChild.getBoundingClientRect().height }]));
   const neu = chancen.map((c, i) => {
     const nr = (gesehen[c.name] = (gesehen[c.name] || 0) + 1);
     const key = c.name + '#' + nr; // zwei Personen mit gleichem Namen auseinanderhalten
@@ -200,9 +205,20 @@ function saeulen(chancen, gewinner) {
   });
   $('saeulen').style.setProperty('--n', n);
   $('saeulen').classList.toggle('dicht', dicht);
-  $('saeulen').replaceChildren(...neu);
+  // Wer herausgefallen ist, bleibt hinten dran und blendet aus. Eine schon verblasste Säule (Klasse weg) fällt jetzt ganz weg.
+  const weg = [...alt.keys()].filter((s) => !neu.includes(s) && !s.classList.contains('weg'));
+  $('saeulen').replaceChildren(...neu, ...weg);
+  for (const s of [...neu, ...weg]) { // FLIP: an die alte Stelle schieben, im nächsten Bild gleiten sie ohne Sprung an die neue
+    const a = alt.get(s);
+    if (!a) continue;
+    s.style.transition = 'none';
+    s.style.transform = `translateX(${a.x - s.getBoundingClientRect().left}px)`;
+    s.firstChild.style.transition = 'none'; // sonst läuft die Höhe vom alten Endwert statt vom aktuellen Wert los
+    s.firstChild.style.height = a.h + 'px';
+  }
   requestAnimationFrame(() => {
-    const hoehe = $('saeulen').clientHeight, rand = innerHeight * 0.02;
+    const hoehe = $('saeulen').clientHeight, rand = innerHeight * 0.02; // erzwingt die Berechnung der alten Stellung
+    for (const s of [...neu, ...weg]) { s.style.transition = s.style.transform = s.firstChild.style.transition = ''; s.classList.toggle('weg', weg.includes(s)); }
     for (const s of neu) {
       const px = s.dataset.chance * hoehe, name = s.querySelector('.name'), pz = s.querySelector('.pz');
       s.firstChild.style.height = s.dataset.chance * 100 + '%';
@@ -214,19 +230,34 @@ function saeulen(chancen, gewinner) {
   });
 }
 
+// Fenster rechts: die Infos wechseln alle 8 s und werden neu "geschrieben". Bei Schnaps steht 6 s lang das Glas dort.
+let infos = [], infoNr = 0, schnapsTimer = null;
+function zeigeInfo() {
+  if (schnapsTimer || !infos.length) return;
+  const t = $('info');
+  t.textContent = infos[infoNr % infos.length];
+  t.style.animation = 'none';
+  void t.offsetWidth; // Schreib-Animation neu starten
+  t.style.animation = '';
+}
+setInterval(() => { infoNr++; zeigeInfo(); }, 8000);
+
 function zeige(d) {
   if (schnapsBisher !== null && d.schnaps > schnapsBisher) {
-    const s = $('schnaps');
-    s.hidden = false;
-    s.classList.remove('an');
-    void s.offsetWidth; // Animation neu starten
-    s.classList.add('an');
-    clearTimeout(s.timer);
-    s.timer = setTimeout(() => (s.hidden = true), 4000);
+    $('glas').hidden = true;
+    void $('glas').offsetWidth; // beim Einblenden zeichnet sich das Glas neu
+    $('glas').hidden = false;
+    $('info').hidden = true;
+    clearTimeout(schnapsTimer);
+    schnapsTimer = setTimeout(() => { schnapsTimer = null; $('glas').hidden = true; $('info').hidden = false; zeigeInfo(); }, 6000);
   }
   schnapsBisher = d.schnaps;
 
   const r = d.runde, laeuft = r && !r.beendet;
+  $('fenster').hidden = !laeuft;
+  infos = d.infos ?? [];
+  if (laeuft && !$('info').textContent) zeigeInfo();
+  else if (laeuft && !schnapsTimer && infos.length) $('info').textContent = infos[infoNr % infos.length]; // Zahlen sofort aktuell, ohne neu zu schreiben
   $('warten').hidden = !!r;
   $('titel').hidden = $('unter').hidden = $('art').hidden = $('untertitel').hidden = !r;
   $('zahlen').hidden = !laeuft;

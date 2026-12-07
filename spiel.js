@@ -93,6 +93,29 @@ function neuesSpiel(speicher) {
     },
   };
 
+  // Texte für das Fenster rechts: nur Zahlen des Abends und Rekorde aus beendeten Runden, nie Summen der laufenden Runde.
+  // Gleicher Rekord: der früher Eingetragene bleibt (strenger Vergleich).
+  function infos(r) {
+    const alle = stand.runden.flatMap((x) => x.personen.map((p) => ({ nr: x.nr, beendet: x.beendet, name: p.name, wuerfe: p.wuerfe })));
+    const zahl = (n, eins, viele) => `${n} ${n === 1 ? eins : viele}`;
+    const schnaps = (liste) => liste.reduce((n, p) => n + p.wuerfe.filter(istSchnaps).length, 0);
+    const wuerfe = alle.reduce((n, p) => n + p.wuerfe.length, 0);
+    const leute = new Set(alle.map((p) => p.name.toLowerCase())).size;
+    const text = [
+      `${zahl(schnaps(alle), 'Schnapszahl', 'Schnapszahlen')} heute Abend (${schnaps(alle.filter((p) => p.nr === r.nr))} in dieser Runde)`,
+      `${zahl(wuerfe, 'Wurf', 'Würfe')} heute Abend`,
+      leute === 1 ? '1 Person dabei' : `${leute} Leute dabei`,
+      `Runde ${r.nr} des Abends`,
+    ];
+    let hoch = null, tief = null;
+    for (const p of alle.filter((x) => x.beendet)) for (const summe of p.wuerfe) {
+      if (!hoch || summe > hoch.summe) hoch = { summe, name: p.name, nr: p.nr };
+      if (!tief || summe < tief.summe) tief = { summe, name: p.name, nr: p.nr };
+    }
+    if (hoch) text.push(`Höchster Wurf heute: ${hoch.summe} (${hoch.name}, Runde ${hoch.nr})`, `Niedrigster Wurf heute: ${tief.summe} (${tief.name}, Runde ${tief.nr})`);
+    return text;
+  }
+
   return {
     // Wirft einen Fehler mit Text für den Spielleiter. Bei Fehler bleibt der Stand wie er war.
     // id (optional): Nummer der Aktion. Eine schon erledigte Nummer wird übersprungen, ohne Fehler.
@@ -133,15 +156,16 @@ function neuesSpiel(speicher) {
         verlaengerung: r.personen.length > r.teilnehmer, // mehr Personen als geschätzt
         schnaps,
       };
-      // Siegerehrung: höchstens 15 Zeilen, mehr passt nicht auf den Fernseher. Die ganze Liste steht auf dem Handy.
-      if (r.beendet) sicht.rangliste = rangliste(r).filter((e) => e.platz <= Math.max(r.gewinner, 15)).map((e) => ({ ...e, gewinner: e.platz <= r.gewinner }));
+      // Siegerehrung: die Gewinner, mindestens 15 Zeilen, mehr passt nicht auf den Fernseher. Die ganze Liste steht auf dem Handy.
+      if (r.beendet) sicht.rangliste = rangliste(r).slice(0, Math.max(r.gewinner, 15)).map((e) => ({ ...e, gewinner: e.platz <= r.gewinner }));
       else {
         // Auf ganze Prozent abgerundet: 100 % steht nur da, wenn wirklich nichts mehr schiefgehen kann
         // Nur wer gerade auf einem Gewinnerplatz steht, nie mehr Säulen als Plätze (Gleichstand: der später Eingetragene fällt weg)
         sicht.chancen = (chancenCache ??= platzChance(r)).filter((c) => c.platz <= r.gewinner).slice(0, Math.min(r.gewinner, 25)).map((c) => ({ name: c.name, platz: c.platz, chance: Math.floor(c.chance * 100 + 1e-9) / 100 }));
         const l = r.personen[r.personen.length - 1];
-        const platz = l && rangliste(r).find((e) => e.name === l.name && l.wuerfe.includes(e.summe)); // bester Wurf steht in der Rangliste vor den anderen
+        const platz = l && rangliste(r).find((e) => e.id === l.id); // erster Eintrag der Person = bester Wurf
         sicht.zuletzt = l ? { name: l.name, platz: platz.platz } : null;
+        sicht.infos = infos(r);
       }
       return sicht;
     },

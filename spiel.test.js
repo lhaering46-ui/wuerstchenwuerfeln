@@ -14,14 +14,14 @@ test('Fernseher-Sicht während der Runde: nur Namen und Balken, keine Summen', (
   runde(s);
   s.aktion('person', { name: 'Anna', wuerfe: [51, 37] });
   const sicht = s.fernseherSicht();
-  assert.deepStrictEqual(Object.keys(sicht).sort(), ['chancen', 'offen', 'runde', 'schnaps', 'verlaengerung', 'wuerfe', 'zuletzt']);
+  assert.deepStrictEqual(Object.keys(sicht).sort(), ['chancen', 'infos', 'offen', 'runde', 'schnaps', 'verlaengerung', 'wuerfe', 'zuletzt']);
   assert.deepStrictEqual(Object.keys(sicht.runde).sort(), ['art', 'beendet', 'gewinner', 'nr']);
   assert.deepStrictEqual(Object.keys(sicht.chancen[0]).sort(), ['chance', 'name', 'platz']);
   assert.deepStrictEqual(Object.keys(sicht.zuletzt).sort(), ['name', 'platz']); // keine Summe
   assert.strictEqual(sicht.wuerfe, 2);
 });
 
-test('Fernseher-Sicht: zuletzt = zuletzt eingetragene Person mit ihrem Platz (Gleichstand = gleicher Platz)', () => {
+test('Fernseher-Sicht: zuletzt = zuletzt eingetragene Person mit ihrem Platz (Gleichstand: der früher Eingetragene vorn)', () => {
   const s = neuesSpiel(speicher());
   runde(s);
   assert.strictEqual(s.fernseherSicht().zuletzt, null);
@@ -29,9 +29,12 @@ test('Fernseher-Sicht: zuletzt = zuletzt eingetragene Person mit ihrem Platz (Gl
   s.aktion('person', { name: 'Ben', wuerfe: [30, 45] });
   assert.deepStrictEqual(s.fernseherSicht().zuletzt, { name: 'Ben', platz: 1 });
   s.aktion('person', { name: 'Cem', wuerfe: [40] });
-  assert.deepStrictEqual(s.fernseherSicht().zuletzt, { name: 'Cem', platz: 2 });
+  assert.deepStrictEqual(s.fernseherSicht().zuletzt, { name: 'Cem', platz: 3 }); // Ben (45), Anna (40), Cem (40)
   s.aktion('person', { name: 'Dora', wuerfe: [20] });
   assert.deepStrictEqual(s.fernseherSicht().zuletzt, { name: 'Dora', platz: 5 });
+  // zwei Personen mit gleichem Namen und gleicher Summe: die später eingetragene steht dahinter
+  s.aktion('person', { name: 'Anna', wuerfe: [40] });
+  assert.deepStrictEqual(s.fernseherSicht().zuletzt, { name: 'Anna', platz: 4 });
 });
 
 test('Fernseher-Sicht: Chancen sind abgerundete ganze Prozent, sortiert nach Platz', () => {
@@ -72,6 +75,29 @@ test('Schnaps wird gezählt, ohne Namen', () => {
   assert.strictEqual(s.fernseherSicht().schnaps, 2);
 });
 
+test('Infos fürs Fenster: Zahlen des Abends, Schnaps-Zähler gesamt und in dieser Runde, Einzahl', () => {
+  const s = neuesSpiel(speicher());
+  runde(s);
+  s.aktion('person', { name: 'Ben', wuerfe: [22] });
+  assert.deepStrictEqual(s.fernseherSicht().infos, ['1 Schnapszahl heute Abend (1 in dieser Runde)', '1 Wurf heute Abend', '1 Person dabei', 'Runde 1 des Abends']);
+  s.aktion('person', { name: 'ben', wuerfe: [40, 33] }); // gleicher Name zählt einmal
+  s.aktion('person', { name: 'Cem', wuerfe: [30] });
+  s.aktion('neueRunde', { art: 'tief', teilnehmer: 10, gewinner: 3 });
+  s.aktion('person', { name: 'Dora', wuerfe: [44, 20] });
+  assert.deepStrictEqual(s.fernseherSicht().infos.slice(0, 4), ['3 Schnapszahlen heute Abend (1 in dieser Runde)', '6 Würfe heute Abend', '3 Leute dabei', 'Runde 2 des Abends']);
+});
+
+test('Infos fürs Fenster: Rekorde nur aus beendeten Runden, bei Gleichstand der früher Eingetragene', () => {
+  const s = neuesSpiel(speicher());
+  runde(s);
+  s.aktion('person', { name: 'Kai', wuerfe: [49, 14] });
+  assert.strictEqual(s.fernseherSicht().infos.length, 4); // laufende Runde zählt nicht
+  s.aktion('person', { name: 'Mia', wuerfe: [49, 14] });
+  s.aktion('neueRunde', { art: 'tief', teilnehmer: 10, gewinner: 3 });
+  s.aktion('person', { name: 'Ede', wuerfe: [54, 9] }); // laufende Runde 2: kein Rekord
+  assert.deepStrictEqual(s.fernseherSicht().infos.slice(4), ['Höchster Wurf heute: 49 (Kai, Runde 1)', 'Niedrigster Wurf heute: 14 (Kai, Runde 1)']);
+});
+
 test('Siegerehrung nach „beenden“ enthält die Rangliste', () => {
   const s = neuesSpiel(speicher());
   runde(s, 'tief');
@@ -80,6 +106,18 @@ test('Siegerehrung nach „beenden“ enthält die Rangliste', () => {
   const sicht = s.fernseherSicht();
   assert.deepStrictEqual([sicht.rangliste[0].name, sicht.rangliste[0].gewinner], ['Cem', true]);
   assert.throws(() => s.aktion('person', { name: 'Spät', wuerfe: [20] }), /keine Runde/);
+});
+
+test('Siegerehrung: genau max(Gewinner, 15) Zeilen, jede Platznummer nur einmal', () => {
+  const zeilen = (gewinner) => {
+    const s = neuesSpiel(speicher());
+    s.aktion('neueRunde', { art: 'hoch', teilnehmer: 40, gewinner });
+    for (let i = 0; i < 30; i++) s.aktion('person', { name: 'P' + i, wuerfe: [30, 30] }); // lauter gleiche Summen
+    s.aktion('beenden');
+    return s.fernseherSicht().rangliste;
+  };
+  assert.deepStrictEqual(zeilen(3).map((e) => e.platz), Array.from({ length: 15 }, (_, i) => i + 1));
+  assert.strictEqual(zeilen(20).length, 20);
 });
 
 test('Ungültige Eingabe: Fehler, Stand und Speicher bleiben', () => {

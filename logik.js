@@ -5,16 +5,12 @@ const MIN = 9, MAX = 54; // 9 Würfel: 9×1 bis 9×6
 
 const istSchnaps = (summe) => summe % 11 === 0; // im Bereich 9–54: 11, 22, 33, 44
 
-// Ist a besser als b?
-const besser = (art, a, b) => (art === 'hoch' ? a > b : a < b);
-
-// Alle Würfe einzeln, sortiert, mit Platz. Gleiche Summe = gleicher Platz.
+// Alle Würfe einzeln, sortiert, mit Platz. Jeder Platz nur einmal: bei gleicher Summe steht vorne, wer zuerst eingetragen wurde (sort ist stabil).
+// id = Nummer der Person, damit zwei Personen mit gleichem Namen unterscheidbar bleiben.
 function rangliste(runde) {
-  const liste = runde.personen.flatMap((p) => p.wuerfe.map((summe) => ({ name: p.name, summe })));
+  const liste = runde.personen.flatMap((p) => p.wuerfe.map((summe) => ({ id: p.id, name: p.name, summe })));
   liste.sort((a, b) => (runde.art === 'hoch' ? b.summe - a.summe : a.summe - b.summe));
-  liste.forEach((e, i) => {
-    e.platz = i > 0 && liste[i - 1].summe === e.summe ? liste[i - 1].platz : i + 1;
-  });
+  liste.forEach((e, i) => { e.platz = i + 1; });
   return liste;
 }
 
@@ -50,18 +46,17 @@ function nichtGeschlagen(art, s) {
   return n / 6 ** 9;
 }
 
-// Pro Person, sortiert nach Platz (bester Wurf zuerst, bei Gleichstand die Reihenfolge der Eintragung):
+// Pro Person, sortiert nach Platz (bester Wurf zuerst, bei Gleichstand wer früher eingetragen wurde):
 // Chance, den Platz bis zum Schluss zu halten = keiner der noch fehlenden Würfe landet darüber (mindestens eine Person fehlt noch). Ohne Zufall.
 function platzChance(runde) {
   const { art, personen } = runde;
   if (personen.length === 0) return [];
   const m = fehlendeWuerfe(runde, true);
-  const alle = personen.flatMap((p) => p.wuerfe);
-  return personen
-    .map((p) => ({ name: p.name, bester: p.wuerfe.reduce((a, b) => (besser(art, a, b) ? a : b)) }))
-    .sort((a, b) => (art === 'hoch' ? b.bester - a.bester : a.bester - b.bester)) // sort ist stabil
-    // platz wie in der Rangliste: alle Würfe zählen, gleiche Summe = gleicher Platz
-    .map((p) => ({ name: p.name, chance: nichtGeschlagen(art, p.bester) ** m, platz: 1 + alle.filter((w) => besser(art, w, p.bester)).length }));
+  const gesehen = new Set();
+  // Der erste Eintrag einer Person in der Rangliste ist ihr bester Wurf. Platz und Reihenfolge wie in der Siegerehrung.
+  return rangliste(runde)
+    .filter((e) => !gesehen.has(e.id) && gesehen.add(e.id))
+    .map((e) => ({ name: e.name, chance: nichtGeschlagen(art, e.summe) ** m, platz: e.platz }));
 }
 
 if (typeof module !== 'undefined') module.exports = { MIN, MAX, istSchnaps, rangliste, platzChance }; // Node-Test; im Browser sind die Namen global
