@@ -68,6 +68,18 @@ test('Fernseher-Sicht: nur Gewinnerplätze, nie mehr Säulen als Plätze', () =>
   assert.deepStrictEqual(namen([['A', [50]], ['B', [45]], ['C', [40]], ['D', [40]]]), ['A', 'B', 'C']);
 });
 
+test('Fernseher-Sicht: unter der Säule stehen alle Gewinnerplätze der Person', () => {
+  const plaetze = (wuerfe) => {
+    const s = neuesSpiel(speicher());
+    runde(s); // 3 Gewinnerplätze
+    for (const [name, w] of wuerfe) s.aktion('person', { name, wuerfe: w });
+    return s.fernseherSicht().chancen.map((c) => c.name + ' ' + c.platz);
+  };
+  assert.deepStrictEqual(plaetze([['Anna', [50, 48, 46]], ['Ben', [40]]]), ['Anna 1–3']);
+  assert.deepStrictEqual(plaetze([['Anna', [50, 30]], ['Ben', [40]]]), ['Anna 1, 3', 'Ben 2']);
+  assert.deepStrictEqual(plaetze([['Anna', [50, 48]], ['Ben', [40]]]), ['Anna 1, 2', 'Ben 3']);
+});
+
 test('Schnaps wird gezählt, ohne Namen', () => {
   const s = neuesSpiel(speicher());
   runde(s);

@@ -160,7 +160,13 @@ function neuesSpiel(speicher) {
       else {
         // Auf ganze Prozent abgerundet: 100 % steht nur da, wenn wirklich nichts mehr schiefgehen kann
         // Nur wer gerade auf einem Gewinnerplatz steht, nie mehr Säulen als Plätze (Gleichstand: der später Eingetragene fällt weg)
-        sicht.chancen = (chancenCache ??= platzChance(r)).filter((c) => c.platz <= r.gewinner).slice(0, Math.min(r.gewinner, 25)).map((c) => ({ name: c.name, platz: c.platz, chance: Math.floor(c.chance * 100 + 1e-9) / 100 }));
+        // Unter der Säule alle Gewinnerplätze der Person: ab 3 Plätzen ohne Lücke „1–3“, sonst „1, 2“ oder „1, 3“
+        const rl = rangliste(r);
+        const plaetze = (id) => {
+          const p = rl.filter((e) => e.id === id && e.platz <= r.gewinner).map((e) => e.platz);
+          return p.length > 2 && p[p.length - 1] - p[0] === p.length - 1 ? `${p[0]}–${p[p.length - 1]}` : p.join(', ');
+        };
+        sicht.chancen = (chancenCache ??= platzChance(r)).filter((c) => c.platz <= r.gewinner).slice(0, Math.min(r.gewinner, 25)).map((c) => ({ name: c.name, platz: plaetze(c.id), chance: Math.floor(c.chance * 100 + 1e-9) / 100 }));
         const l = r.personen[r.personen.length - 1];
         const platz = l && rangliste(r).find((e) => e.id === l.id); // erster Eintrag der Person = bester Wurf
         sicht.zuletzt = l ? { name: l.name, platz: platz.platz } : null;

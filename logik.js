@@ -56,7 +56,7 @@ function platzChance(runde) {
   // Der erste Eintrag einer Person in der Rangliste ist ihr bester Wurf. Platz und Reihenfolge wie in der Siegerehrung.
   return rangliste(runde)
     .filter((e) => !gesehen.has(e.id) && gesehen.add(e.id))
-    .map((e) => ({ name: e.name, chance: nichtGeschlagen(art, e.summe) ** m, platz: e.platz }));
+    .map((e) => ({ id: e.id, name: e.name, chance: nichtGeschlagen(art, e.summe) ** m, platz: e.platz }));
 }
 
 if (typeof module !== 'undefined') module.exports = { MIN, MAX, istSchnaps, rangliste, platzChance }; // Node-Test; im Browser sind die Namen global
