@@ -2,10 +2,10 @@
 <html lang="de">
 <head>
 <meta charset="utf-8">
-<script src="aktuell.js?v=20261207122957"></script>
+<script src="aktuell.js?v=20261207133816"></script>
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>Würstchenwürfeln</title>
-<link rel="stylesheet" href="stil.css?v=20261207122957">
+<link rel="stylesheet" href="stil.css?v=20261207133816">
 <style>
   * { box-sizing: border-box; }
   html, body { margin: 0; height: 100%; }
@@ -66,8 +66,10 @@
   @keyframes schreiben { to { clip-path: inset(0); } }
 
   /* Fenster rechts neben den Säulen: wechselnde Infos, bei Schnaps das mit Kreide gezeichnete Glas */
-  #fenster { right: 3.6vw; width: 33vw; top: 30%; bottom: 8%; display: flex; align-items: center; justify-content: center; padding: 1.5vh 1.5vw; text-align: center; overflow-wrap: anywhere; font-size: 5.6vh; line-height: 1.25; color: var(--gelb); border: .4vh solid var(--gelb); border-radius: 1.2vh; background: var(--tafel); transform: rotate(.8deg); }
-  #info { clip-path: inset(0 100% 0 0); animation: schreiben .9s ease-out forwards; }
+  #fenster { right: 3.6vw; width: 33vw; top: 30%; bottom: 8%; display: flex; align-items: center; justify-content: center; padding: 1.5vh 1.8vw; overflow-wrap: anywhere; font-size: 3.6vh; line-height: 1.2; color: var(--gelb); border: .4vh solid var(--gelb); border-radius: 1.2vh; background: var(--tafel); transform: rotate(.8deg); }
+  #info { width: 100%; display: flex; flex-direction: column; gap: 2.4vh; }
+  .zeile { padding-left: 1em; text-indent: -1em; clip-path: inset(0 100% 0 0); animation: schreiben .9s ease-out forwards; }
+  .zeile::before { content: '– '; }
   #glas { display: flex; flex-direction: column; align-items: center; gap: 1vh; }
   #glas svg { height: 26vh; }
   #glas path { stroke-dasharray: 1; stroke-dashoffset: 1; animation: zeichnen 1.1s ease-out .15s forwards; }
@@ -139,11 +141,11 @@
   </div>
 </div>
 
-<script src="geraet.js?v=20261207122957"></script>
-<script src="peerjs.min.js?v=20261207122957"></script>
-<script src="verbindung.js?v=20261207122957"></script>
-<script src="logik.js?v=20261207122957"></script>
-<script src="spiel.js?v=20261207122957"></script>
+<script src="geraet.js?v=20261207133816"></script>
+<script src="peerjs.min.js?v=20261207133816"></script>
+<script src="verbindung.js?v=20261207133816"></script>
+<script src="logik.js?v=20261207133816"></script>
+<script src="spiel.js?v=20261207133816"></script>
 <script>
 const $ = (id) => document.getElementById(id);
 const SIMULATION = new URLSearchParams(location.search).has('simulation');
@@ -230,17 +232,22 @@ function saeulen(chancen, gewinner) {
   });
 }
 
-// Fenster rechts: die Infos wechseln alle 8 s und werden neu "geschrieben". Bei Schnaps steht 6 s lang das Glas dort.
-let infos = [], infoNr = 0, schnapsTimer = null;
-function zeigeInfo() {
-  if (schnapsTimer || !infos.length) return;
-  const t = $('info');
-  t.textContent = infos[infoNr % infos.length];
-  t.style.animation = 'none';
-  void t.offsetWidth; // Schreib-Animation neu starten
-  t.style.animation = '';
+// Fenster rechts: alle Infos als Liste. Neue Zeilen werden nacheinander "geschrieben", vorhandene nur still aktualisiert. Bei Schnaps steht 6 s lang das Glas dort.
+let schnapsTimer = null;
+function zeigeInfos(infos) {
+  const liste = $('info');
+  let neu = 0;
+  infos.forEach((text, i) => {
+    let z = liste.children[i];
+    if (!z) {
+      z = liste.appendChild(document.createElement('div'));
+      z.className = 'zeile';
+      z.style.animationDelay = neu++ * 0.4 + 's';
+    }
+    z.textContent = text;
+  });
+  while (liste.children.length > infos.length) liste.lastChild.remove();
 }
-setInterval(() => { infoNr++; zeigeInfo(); }, 8000);
 
 function zeige(d) {
   if (schnapsBisher !== null && d.schnaps > schnapsBisher) {
@@ -249,15 +256,13 @@ function zeige(d) {
     $('glas').hidden = false;
     $('info').hidden = true;
     clearTimeout(schnapsTimer);
-    schnapsTimer = setTimeout(() => { schnapsTimer = null; $('glas').hidden = true; $('info').hidden = false; zeigeInfo(); }, 6000);
+    schnapsTimer = setTimeout(() => { schnapsTimer = null; $('glas').hidden = true; $('info').hidden = false; }, 6000);
   }
   schnapsBisher = d.schnaps;
 
   const r = d.runde, laeuft = r && !r.beendet;
   $('fenster').hidden = !laeuft;
-  infos = d.infos ?? [];
-  if (laeuft && !$('info').textContent) zeigeInfo();
-  else if (laeuft && !schnapsTimer && infos.length) $('info').textContent = infos[infoNr % infos.length]; // Zahlen sofort aktuell, ohne neu zu schreiben
+  zeigeInfos(laeuft ? d.infos ?? [] : []); // ohne Runde leeren: die nächste Runde schreibt die Liste neu auf
   $('warten').hidden = !!r;
   $('titel').hidden = $('unter').hidden = $('art').hidden = $('untertitel').hidden = !r;
   $('zahlen').hidden = !laeuft;
