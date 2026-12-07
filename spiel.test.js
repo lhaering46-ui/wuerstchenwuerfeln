@@ -46,9 +46,23 @@ test('Fernseher-Sicht: Chancen sind abgerundete ganze Prozent, sortiert nach Pla
 
 test('Fernseher-Sicht: höchstens 25 Säulen', () => {
   const s = neuesSpiel(speicher());
-  runde(s);
-  for (let i = 1; i <= 30; i++) s.aktion('person', { name: 'P' + i, wuerfe: [20 + (i % 30)] });
+  s.aktion('neueRunde', { art: 'hoch', teilnehmer: 40, gewinner: 30 });
+  for (let i = 1; i <= 30; i++) s.aktion('person', { name: 'P' + i, wuerfe: [20 + i] });
   assert.strictEqual(s.fernseherSicht().chancen.length, 25);
+});
+
+test('Fernseher-Sicht: nur Gewinnerplätze, nie mehr Säulen als Plätze', () => {
+  const namen = (wuerfe) => {
+    const s = neuesSpiel(speicher());
+    runde(s); // 3 Gewinnerplätze
+    for (const [name, w] of wuerfe) s.aktion('person', { name, wuerfe: w });
+    return s.fernseherSicht().chancen.map((c) => c.name);
+  };
+  assert.deepStrictEqual(namen([['A', [30]], ['B', [40]], ['C', [35]], ['D', [20]], ['E', [45]]]), ['E', 'B', 'C']);
+  // Anna belegt Platz 1 und 2, Ben Platz 3, Cem (Platz 4) fehlt
+  assert.deepStrictEqual(namen([['Anna', [50, 48]], ['Ben', [40]], ['Cem', [30]]]), ['Anna', 'Ben']);
+  // Gleichstand auf Platz 3: der früher Eingetragene bleibt
+  assert.deepStrictEqual(namen([['A', [50]], ['B', [45]], ['C', [40]], ['D', [40]]]), ['A', 'B', 'C']);
 });
 
 test('Schnaps wird gezählt, ohne Namen', () => {

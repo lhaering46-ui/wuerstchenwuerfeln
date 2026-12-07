@@ -137,7 +137,8 @@ function neuesSpiel(speicher) {
       if (r.beendet) sicht.rangliste = rangliste(r).filter((e) => e.platz <= Math.max(r.gewinner, 15)).map((e) => ({ ...e, gewinner: e.platz <= r.gewinner }));
       else {
         // Auf ganze Prozent abgerundet: 100 % steht nur da, wenn wirklich nichts mehr schiefgehen kann
-        sicht.chancen = (chancenCache ??= platzChance(r)).slice(0, 25).map((c) => ({ name: c.name, platz: c.platz, chance: Math.floor(c.chance * 100 + 1e-9) / 100 }));
+        // Nur wer gerade auf einem Gewinnerplatz steht, nie mehr Säulen als Plätze (Gleichstand: der später Eingetragene fällt weg)
+        sicht.chancen = (chancenCache ??= platzChance(r)).filter((c) => c.platz <= r.gewinner).slice(0, Math.min(r.gewinner, 25)).map((c) => ({ name: c.name, platz: c.platz, chance: Math.floor(c.chance * 100 + 1e-9) / 100 }));
         const l = r.personen[r.personen.length - 1];
         const platz = l && rangliste(r).find((e) => e.name === l.name && l.wuerfe.includes(e.summe)); // bester Wurf steht in der Rangliste vor den anderen
         sicht.zuletzt = l ? { name: l.name, platz: platz.platz } : null;
